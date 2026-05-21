@@ -12,6 +12,9 @@ import com.fyr.finapp.domain.spi.notification.INotificationRepository;
 import com.fyr.finapp.application.usecase.recurring.*;
 import com.fyr.finapp.domain.api.recurring.*;
 import com.fyr.finapp.domain.spi.recurring.IRecurringTransactionRepository;
+import com.fyr.finapp.application.usecase.subscription.*;
+import com.fyr.finapp.domain.api.subscription.*;
+import com.fyr.finapp.domain.spi.subscription.ISubscriptionRepository;
 import com.fyr.finapp.adapters.driven.security.auth.AuthenticationAdapter;
 import com.fyr.finapp.adapters.driven.security.encryption.EncryptionAdapter;
 import com.fyr.finapp.adapters.driven.security.jwt.JwtProperties;
@@ -461,6 +464,82 @@ public class AppConfig {
             INotificationRepository notificationRepository) {
         return new ProcessRecurringTransactionsService(
                 recurringTransactionRepository, transactionRepository, accountRepository, notificationRepository);
+    }
+
+    @Bean
+    public ISubscriptionRepository subscriptionRepository(
+            ISubscriptionMapper mapper,
+            SubscriptionJpaRepository subscriptionJpaRepository,
+            SubscriptionPaymentJpaRepository paymentJpaRepository,
+            EntityManager em) {
+        return new SubscriptionAdapter(mapper, subscriptionJpaRepository, paymentJpaRepository, em);
+    }
+
+    @Bean
+    public CreateSubscriptionUseCase createSubscriptionUseCase(
+            IAuthenticationRepository authenticationRepository,
+            ISubscriptionRepository subscriptionRepository,
+            ICategoryRepository categoryRepository,
+            AccountValidator accountValidator) {
+        return new CreateSubscriptionService(
+                authenticationRepository, subscriptionRepository, categoryRepository, accountValidator);
+    }
+
+    @Bean
+    public UpdateSubscriptionUseCase updateSubscriptionUseCase(
+            IAuthenticationRepository authenticationRepository,
+            ISubscriptionRepository subscriptionRepository,
+            ICategoryRepository categoryRepository,
+            AccountValidator accountValidator) {
+        return new UpdateSubscriptionService(
+                authenticationRepository, subscriptionRepository, categoryRepository, accountValidator);
+    }
+
+    @Bean
+    public ListSubscriptionsUseCase listSubscriptionsUseCase(
+            IAuthenticationRepository authenticationRepository,
+            ISubscriptionRepository subscriptionRepository) {
+        return new ListSubscriptionsService(authenticationRepository, subscriptionRepository);
+    }
+
+    @Bean
+    public DeleteSubscriptionUseCase deleteSubscriptionUseCase(
+            IAuthenticationRepository authenticationRepository,
+            ISubscriptionRepository subscriptionRepository) {
+        return new DeleteSubscriptionService(authenticationRepository, subscriptionRepository);
+    }
+
+    @Bean
+    public ChangeSubscriptionStatusUseCase changeSubscriptionStatusUseCase(
+            IAuthenticationRepository authenticationRepository,
+            ISubscriptionRepository subscriptionRepository) {
+        return new ChangeSubscriptionStatusService(authenticationRepository, subscriptionRepository);
+    }
+
+    @Bean
+    public RecordSubscriptionPaymentUseCase recordSubscriptionPaymentUseCase(
+            IAuthenticationRepository authenticationRepository,
+            ISubscriptionRepository subscriptionRepository,
+            ITransactionRepository transactionRepository,
+            IAccountRepository accountRepository,
+            AccountValidator accountValidator) {
+        return new RecordSubscriptionPaymentService(
+                authenticationRepository, subscriptionRepository, transactionRepository,
+                accountRepository, accountValidator);
+    }
+
+    @Bean
+    public ListSubscriptionPaymentsUseCase listSubscriptionPaymentsUseCase(
+            IAuthenticationRepository authenticationRepository,
+            ISubscriptionRepository subscriptionRepository) {
+        return new ListSubscriptionPaymentsService(authenticationRepository, subscriptionRepository);
+    }
+
+    @Bean
+    public ProcessSubscriptionRemindersService processSubscriptionRemindersService(
+            ISubscriptionRepository subscriptionRepository,
+            INotificationRepository notificationRepository) {
+        return new ProcessSubscriptionRemindersService(subscriptionRepository, notificationRepository);
     }
 
     @Bean
