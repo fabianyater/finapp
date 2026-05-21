@@ -43,6 +43,12 @@ spring:
     enabled: true
     ignore-migration-patterns: "*:missing"
 
+resend:
+  api-key: ${RESEND_API_KEY}
+
+password-reset:
+  delivery: resend
+
 management:
   endpoints:
     web:

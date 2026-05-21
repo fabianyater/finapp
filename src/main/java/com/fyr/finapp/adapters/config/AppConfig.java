@@ -16,6 +16,7 @@ import com.fyr.finapp.application.usecase.subscription.*;
 import com.fyr.finapp.domain.api.subscription.*;
 import com.fyr.finapp.domain.spi.subscription.ISubscriptionRepository;
 import com.fyr.finapp.adapters.driven.security.auth.AuthenticationAdapter;
+import com.fyr.finapp.adapters.driven.mail.ResendPasswordResetDeliveryAdapter;
 import com.fyr.finapp.adapters.driven.mail.SmtpPasswordResetDeliveryAdapter;
 import com.fyr.finapp.adapters.driven.security.encryption.EncryptionAdapter;
 import com.fyr.finapp.adapters.driven.security.jwt.JwtProperties;
@@ -59,11 +60,13 @@ import com.fyr.finapp.domain.spi.budget.IBudgetRepository;
 import com.fyr.finapp.domain.spi.transaction.ITransactionRepository;
 import com.fyr.finapp.domain.spi.user.IUserPreferenceRepository;
 import com.fyr.finapp.domain.spi.user.IUserRepository;
+import com.resend.Resend;
 import jakarta.persistence.EntityManager;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -121,11 +124,21 @@ public class AppConfig {
     }
 
     @Bean
+    @ConditionalOnProperty(name = "password-reset.delivery", havingValue = "smtp", matchIfMissing = true)
     public IPasswordResetDeliveryRepository passwordResetDeliveryRepository(
             JavaMailSender mailSender,
             @Value("${password-reset.url:http://localhost:3000/reset-password}") String resetUrl,
             @Value("${password-reset.from}") String from) {
         return new SmtpPasswordResetDeliveryAdapter(mailSender, from, resetUrl);
+    }
+
+    @Bean
+    @ConditionalOnProperty(name = "password-reset.delivery", havingValue = "resend")
+    public IPasswordResetDeliveryRepository resendPasswordResetDeliveryRepository(
+            @Value("${resend.api-key}") String apiKey,
+            @Value("${password-reset.url:http://localhost:3000/reset-password}") String resetUrl,
+            @Value("${password-reset.from}") String from) {
+        return new ResendPasswordResetDeliveryAdapter(new Resend(apiKey), from, resetUrl);
     }
 
     @Bean
