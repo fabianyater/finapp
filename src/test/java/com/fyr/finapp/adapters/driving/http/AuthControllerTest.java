@@ -2,6 +2,8 @@ package com.fyr.finapp.adapters.driving.http;
 
 import com.fyr.finapp.adapters.driving.http.dto.LoginRequest;
 import com.fyr.finapp.domain.api.auth.AuthenticateUseCase;
+import com.fyr.finapp.domain.api.auth.RequestPasswordResetUseCase;
+import com.fyr.finapp.domain.api.auth.ResetPasswordUseCase;
 import com.fyr.finapp.domain.api.auth.AuthenticateUseCase.AuthResult;
 import com.fyr.finapp.domain.api.auth.AuthenticateUseCase.LoginCommand;
 import org.junit.jupiter.api.Test;
@@ -28,6 +30,12 @@ class AuthControllerTest {
 
     @MockitoBean
     private AuthenticateUseCase authenticateUseCase;
+
+    @MockitoBean
+    private RequestPasswordResetUseCase requestPasswordResetUseCase;
+
+    @MockitoBean
+    private ResetPasswordUseCase resetPasswordUseCase;
 
     @Test
     void shouldAuthenticateSuccessfullyWithValidCredentials() throws Exception {
@@ -78,5 +86,30 @@ class AuthControllerTest {
                                 }
                                 """))
                 .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void shouldAcceptPasswordResetRequest() throws Exception {
+        mockMvc.perform(MockMvcRequestBuilders.post("/api/v1/auth/password-reset/request")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                    "email": "user@example.com"
+                                }
+                                """))
+                .andExpect(status().isAccepted());
+    }
+
+    @Test
+    void shouldResetPassword() throws Exception {
+        mockMvc.perform(MockMvcRequestBuilders.post("/api/v1/auth/password-reset")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                    "token": "token123",
+                                    "password": "new-password-123"
+                                }
+                                """))
+                .andExpect(status().isNoContent());
     }
 }

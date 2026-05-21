@@ -31,6 +31,7 @@ public enum UserErrorCode implements DomainErrorCode {
     PASSWORD_BLANK(ErrorCategory.VALIDATION),
     PASSWORD_TOO_WEAK(ErrorCategory.VALIDATION),
     PASSWORD_TOO_LONG(ErrorCategory.VALIDATION),
+    PASSWORD_RESET_TOKEN_INVALID(ErrorCategory.VALIDATION),
     PREFERENCE_ID_REQUIRED(ErrorCategory.VALIDATION),
     TIMEZONE_REQUIRED(ErrorCategory.VALIDATION),
     TIMEZONE_BLANK(ErrorCategory.VALIDATION),

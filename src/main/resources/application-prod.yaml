@@ -2,6 +2,20 @@ server:
   port: ${PORT:8081}
 
 spring:
+  mail:
+    host: ${SMTP_HOST}
+    port: ${SMTP_PORT:587}
+    username: ${SMTP_USERNAME}
+    password: ${SMTP_PASSWORD}
+    properties:
+      mail:
+        smtp:
+          auth: ${SMTP_AUTH:true}
+          connectiontimeout: 5000
+          timeout: 3000
+          writetimeout: 5000
+          starttls:
+            enable: ${SMTP_STARTTLS:true}
   autoconfigure:
     exclude:
       - org.springframework.boot.micrometer.metrics.autoconfigure.system.SystemMetricsAutoConfiguration

@@ -52,6 +52,15 @@ public class UserAdapter implements IUserRepository {
     }
 
     @Override
+    public void clearRefreshToken(UserId id) {
+        userJpaRepository.findById(id.value()).ifPresent(entity -> {
+            entity.setRefreshToken(null);
+            entity.setRefreshTokenExpiresAt(null);
+            userJpaRepository.save(entity);
+        });
+    }
+
+    @Override
     public void delete(UserId id) {
         userJpaRepository.deleteById(id.value());
     }

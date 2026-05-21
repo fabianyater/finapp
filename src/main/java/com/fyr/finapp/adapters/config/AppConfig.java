@@ -16,11 +16,13 @@ import com.fyr.finapp.application.usecase.subscription.*;
 import com.fyr.finapp.domain.api.subscription.*;
 import com.fyr.finapp.domain.spi.subscription.ISubscriptionRepository;
 import com.fyr.finapp.adapters.driven.security.auth.AuthenticationAdapter;
+import com.fyr.finapp.adapters.driven.mail.SmtpPasswordResetDeliveryAdapter;
 import com.fyr.finapp.adapters.driven.security.encryption.EncryptionAdapter;
 import com.fyr.finapp.adapters.driven.security.jwt.JwtProperties;
 import com.fyr.finapp.adapters.driven.security.jwt.JwtProvider;
 import com.fyr.finapp.application.usecase.account.*;
 import com.fyr.finapp.application.usecase.auth.AuthenticationService;
+import com.fyr.finapp.application.usecase.auth.PasswordResetService;
 import com.fyr.finapp.application.usecase.category.*;
 import com.fyr.finapp.domain.api.category.GetCategorySummaryUseCase;
 import com.fyr.finapp.domain.api.category.GetCategoryTemplatesUseCase;
@@ -35,6 +37,8 @@ import com.fyr.finapp.application.usecase.user.UserDetailsService;
 import com.fyr.finapp.application.usecase.user.UserService;
 import com.fyr.finapp.domain.api.account.*;
 import com.fyr.finapp.domain.api.auth.AuthenticateUseCase;
+import com.fyr.finapp.domain.api.auth.RequestPasswordResetUseCase;
+import com.fyr.finapp.domain.api.auth.ResetPasswordUseCase;
 import com.fyr.finapp.domain.api.category.*;
 import com.fyr.finapp.domain.api.transaction.*;
 import com.fyr.finapp.domain.api.user.CreateUserUseCase;
@@ -45,6 +49,8 @@ import com.fyr.finapp.domain.api.user.UserDetailsUseCase;
 import com.fyr.finapp.domain.spi.account.IAccountRepository;
 import com.fyr.finapp.domain.spi.auth.IAuthenticationRepository;
 import com.fyr.finapp.domain.spi.auth.IEncryptionRepository;
+import com.fyr.finapp.domain.spi.auth.IPasswordResetDeliveryRepository;
+import com.fyr.finapp.domain.spi.auth.IPasswordResetTokenRepository;
 import com.fyr.finapp.domain.spi.category.ICategoryRepository;
 import com.fyr.finapp.adapters.driven.persistence.jpa.adapter.BudgetAdapter;
 import com.fyr.finapp.application.usecase.budget.*;
@@ -57,9 +63,11 @@ import jakarta.persistence.EntityManager;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
@@ -106,6 +114,21 @@ public class AppConfig {
     }
 
     @Bean
+    public IPasswordResetTokenRepository passwordResetTokenRepository(
+            PasswordResetTokenJpaRepository passwordResetTokenJpaRepository,
+            EntityManager em) {
+        return new PasswordResetTokenAdapter(passwordResetTokenJpaRepository, em);
+    }
+
+    @Bean
+    public IPasswordResetDeliveryRepository passwordResetDeliveryRepository(
+            JavaMailSender mailSender,
+            @Value("${password-reset.url:http://localhost:3000/reset-password}") String resetUrl,
+            @Value("${password-reset.from}") String from) {
+        return new SmtpPasswordResetDeliveryAdapter(mailSender, from, resetUrl);
+    }
+
+    @Bean
     public IUserPreferenceRepository preferenceRepositoryPort(UserPreferenceJpaRepository userPreferenceJpaRepository, EntityManager em) {
         return new UserPreferenceAdapter(userPreferenceJpaRepository, userPreferenceEntityMapper, em);
     }
@@ -139,6 +162,39 @@ public class AppConfig {
     @Bean
     public AuthenticateUseCase authenticateUseCase(IAuthenticationRepository authenticationRepository) {
         return new AuthenticationService(authenticationRepository);
+    }
+
+    @Bean
+    public PasswordResetService passwordResetService(
+            IUserRepository userRepository,
+            IEncryptionRepository encryptionRepository,
+            IPasswordResetTokenRepository passwordResetTokenRepository,
+            IPasswordResetDeliveryRepository passwordResetDeliveryRepository) {
+        return new PasswordResetService(
+                userRepository,
+                encryptionRepository,
+                passwordResetTokenRepository,
+                passwordResetDeliveryRepository);
+    }
+
+    @Bean
+    public RequestPasswordResetUseCase requestPasswordResetUseCase(
+            PasswordResetService passwordResetService,
+            TransactionalExecutor tx) {
+        return email -> tx.required(() -> {
+            passwordResetService.request(email);
+            return null;
+        });
+    }
+
+    @Bean
+    public ResetPasswordUseCase resetPasswordUseCase(
+            PasswordResetService passwordResetService,
+            TransactionalExecutor tx) {
+        return command -> tx.required(() -> {
+            passwordResetService.reset(command);
+            return null;
+        });
     }
 
     @Bean

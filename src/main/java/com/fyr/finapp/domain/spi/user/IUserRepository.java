@@ -10,5 +10,6 @@ public interface IUserRepository {
     boolean existsByEmail(String email);
     Optional<User> findByEmail(String email);
     User getUserById(UserId id);
+    void clearRefreshToken(UserId id);
     void delete(UserId id);
 }

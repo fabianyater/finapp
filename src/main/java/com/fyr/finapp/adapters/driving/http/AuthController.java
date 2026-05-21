@@ -2,7 +2,11 @@ package com.fyr.finapp.adapters.driving.http;
 
 import com.fyr.finapp.adapters.driving.http.dto.LoginRequest;
 import com.fyr.finapp.adapters.driving.http.dto.RefreshTokenRequest;
+import com.fyr.finapp.adapters.driving.http.dto.RequestPasswordResetRequest;
+import com.fyr.finapp.adapters.driving.http.dto.ResetPasswordRequest;
 import com.fyr.finapp.domain.api.auth.AuthenticateUseCase;
+import com.fyr.finapp.domain.api.auth.RequestPasswordResetUseCase;
+import com.fyr.finapp.domain.api.auth.ResetPasswordUseCase;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.Content;
@@ -25,6 +29,8 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("${api.base-path}/auth")
 class AuthController {
     private final AuthenticateUseCase authenticateUseCase;
+    private final RequestPasswordResetUseCase requestPasswordResetUseCase;
+    private final ResetPasswordUseCase resetPasswordUseCase;
 
     @Operation(
             summary = "Iniciar sesión",
@@ -90,5 +96,24 @@ class AuthController {
     ) {
         var result = authenticateUseCase.refresh(request.refreshToken());
         return ResponseEntity.ok(result);
+    }
+
+    @PostMapping(value = "/password-reset/request", consumes = MediaType.APPLICATION_JSON_VALUE)
+    public ResponseEntity<Void> requestPasswordReset(
+            @Valid @RequestBody RequestPasswordResetRequest request
+    ) {
+        requestPasswordResetUseCase.request(request.email());
+        return ResponseEntity.accepted().build();
+    }
+
+    @PostMapping(value = "/password-reset", consumes = MediaType.APPLICATION_JSON_VALUE)
+    public ResponseEntity<Void> resetPassword(
+            @Valid @RequestBody ResetPasswordRequest request
+    ) {
+        resetPasswordUseCase.reset(new ResetPasswordUseCase.ResetPasswordCommand(
+                request.token(),
+                request.password()
+        ));
+        return ResponseEntity.noContent().build();
     }
 }
