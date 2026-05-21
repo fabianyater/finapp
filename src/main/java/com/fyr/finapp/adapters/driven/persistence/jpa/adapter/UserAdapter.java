@@ -25,6 +25,7 @@ public class UserAdapter implements IUserRepository {
                 entity.setSurname(user.getSurname().value());
                 entity.setEmail(user.getEmail().value());
                 entity.setUsername(user.getUsername().value());
+                entity.setEmailVerified(user.isEmailVerified());
                 if (user.getPasswordHash() != null) entity.setPasswordHash(user.getPasswordHash().value());
                 return userEntityMapper.toUser(userJpaRepository.save(entity));
             }

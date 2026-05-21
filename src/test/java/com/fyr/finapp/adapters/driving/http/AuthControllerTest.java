@@ -2,8 +2,10 @@ package com.fyr.finapp.adapters.driving.http;
 
 import com.fyr.finapp.adapters.driving.http.dto.LoginRequest;
 import com.fyr.finapp.domain.api.auth.AuthenticateUseCase;
+import com.fyr.finapp.domain.api.auth.RequestEmailVerificationUseCase;
 import com.fyr.finapp.domain.api.auth.RequestPasswordResetUseCase;
 import com.fyr.finapp.domain.api.auth.ResetPasswordUseCase;
+import com.fyr.finapp.domain.api.auth.VerifyEmailUseCase;
 import com.fyr.finapp.domain.api.auth.AuthenticateUseCase.AuthResult;
 import com.fyr.finapp.domain.api.auth.AuthenticateUseCase.LoginCommand;
 import org.junit.jupiter.api.Test;
@@ -36,6 +38,12 @@ class AuthControllerTest {
 
     @MockitoBean
     private ResetPasswordUseCase resetPasswordUseCase;
+
+    @MockitoBean
+    private RequestEmailVerificationUseCase requestEmailVerificationUseCase;
+
+    @MockitoBean
+    private VerifyEmailUseCase verifyEmailUseCase;
 
     @Test
     void shouldAuthenticateSuccessfullyWithValidCredentials() throws Exception {
@@ -108,6 +116,30 @@ class AuthControllerTest {
                                 {
                                     "token": "token123",
                                     "password": "new-password-123"
+                                }
+                                """))
+                .andExpect(status().isNoContent());
+    }
+
+    @Test
+    void shouldAcceptEmailVerificationRequest() throws Exception {
+        mockMvc.perform(MockMvcRequestBuilders.post("/api/v1/auth/email-verification/request")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                    "email": "user@example.com"
+                                }
+                                """))
+                .andExpect(status().isAccepted());
+    }
+
+    @Test
+    void shouldVerifyEmail() throws Exception {
+        mockMvc.perform(MockMvcRequestBuilders.post("/api/v1/auth/email-verification")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                    "token": "token123"
                                 }
                                 """))
                 .andExpect(status().isNoContent());

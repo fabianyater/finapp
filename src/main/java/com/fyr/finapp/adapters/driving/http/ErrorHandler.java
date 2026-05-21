@@ -8,6 +8,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.authentication.BadCredentialsException;
+import org.springframework.security.authentication.DisabledException;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -95,6 +96,20 @@ public class ErrorHandler {
         var body = new ApiError("INVALID_CREDENTIALS", HttpStatus.UNAUTHORIZED.value(), message, Map.of());
 
         return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(body);
+    }
+
+    @ExceptionHandler(DisabledException.class)
+    public ResponseEntity<ApiError> handleDisabledAccount(DisabledException ex) {
+        log.warn("Authentication blocked: {}", ex.getMessage());
+
+        var body = new ApiError(
+                "EMAIL_NOT_VERIFIED",
+                HttpStatus.FORBIDDEN.value(),
+                "Verify your email before signing in",
+                Map.of()
+        );
+
+        return ResponseEntity.status(HttpStatus.FORBIDDEN).body(body);
     }
 
     @ExceptionHandler(Exception.class)

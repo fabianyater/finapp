@@ -49,6 +49,9 @@ resend:
 password-reset:
   delivery: resend
 
+email-verification:
+  url: ${EMAIL_VERIFICATION_URL:https://finapp-web-nine.vercel.app/verify-email}
+
 management:
   endpoints:
     web:

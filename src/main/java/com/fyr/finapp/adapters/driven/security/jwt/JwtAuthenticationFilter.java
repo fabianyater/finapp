@@ -57,6 +57,10 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             }
 
             UserDetails userDetails = userDetailsService.loadUserByUsername(email);
+            if (!userDetails.isEnabled()) {
+                writeForbidden(response, "EMAIL_NOT_VERIFIED", "Verify your email before continuing");
+                return;
+            }
 
             UsernamePasswordAuthenticationToken authentication =
                     new UsernamePasswordAuthenticationToken(
@@ -97,10 +101,19 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
     private void writeUnauthorized(HttpServletResponse response, String status, String message) throws IOException {
         response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
+        writeJsonError(response, status, HttpServletResponse.SC_UNAUTHORIZED, message);
+    }
+
+    private void writeForbidden(HttpServletResponse response, String status, String message) throws IOException {
+        response.setStatus(HttpServletResponse.SC_FORBIDDEN);
+        writeJsonError(response, status, HttpServletResponse.SC_FORBIDDEN, message);
+    }
+
+    private void writeJsonError(HttpServletResponse response, String status, int code, String message) throws IOException {
         response.setContentType(MediaType.APPLICATION_JSON_VALUE);
         response.setCharacterEncoding("UTF-8");
         response.getWriter().write(
-                String.format("{\"status\":\"%s\",\"code\":401,\"message\":\"%s\",\"errors\":{}}", status, message)
+                String.format("{\"status\":\"%s\",\"code\":%d,\"message\":\"%s\",\"errors\":{}}", status, code, message)
         );
     }
 }

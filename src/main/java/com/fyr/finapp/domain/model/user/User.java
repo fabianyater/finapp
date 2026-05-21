@@ -11,19 +11,21 @@ public class User {
     private Username username;
     private Email email;
     private PasswordHash passwordHash;
+    private boolean emailVerified;
     private OffsetDateTime createdAt;
     private OffsetDateTime updatedAt;
 
     public User() {
     }
 
-    public User(UserId id, PersonName name, PersonName surname, Username username, Email email, PasswordHash passwordHash, OffsetDateTime createdAt, OffsetDateTime updatedAt) {
+    public User(UserId id, PersonName name, PersonName surname, Username username, Email email, PasswordHash passwordHash, boolean emailVerified, OffsetDateTime createdAt, OffsetDateTime updatedAt) {
         this.id = id;
         this.name = name;
         this.surname = surname;
         this.username = username;
         this.email = email;
         this.passwordHash = passwordHash;
+        this.emailVerified = emailVerified;
         this.createdAt = createdAt;
         this.updatedAt = updatedAt;
     }
@@ -74,6 +76,14 @@ public class User {
 
     public void setPasswordHash(PasswordHash passwordHash) {
         this.passwordHash = passwordHash;
+    }
+
+    public boolean isEmailVerified() {
+        return emailVerified;
+    }
+
+    public void setEmailVerified(boolean emailVerified) {
+        this.emailVerified = emailVerified;
     }
 
     public OffsetDateTime getCreatedAt() {

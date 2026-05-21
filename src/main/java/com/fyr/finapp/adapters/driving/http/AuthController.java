@@ -4,9 +4,12 @@ import com.fyr.finapp.adapters.driving.http.dto.LoginRequest;
 import com.fyr.finapp.adapters.driving.http.dto.RefreshTokenRequest;
 import com.fyr.finapp.adapters.driving.http.dto.RequestPasswordResetRequest;
 import com.fyr.finapp.adapters.driving.http.dto.ResetPasswordRequest;
+import com.fyr.finapp.adapters.driving.http.dto.VerifyEmailRequest;
 import com.fyr.finapp.domain.api.auth.AuthenticateUseCase;
+import com.fyr.finapp.domain.api.auth.RequestEmailVerificationUseCase;
 import com.fyr.finapp.domain.api.auth.RequestPasswordResetUseCase;
 import com.fyr.finapp.domain.api.auth.ResetPasswordUseCase;
+import com.fyr.finapp.domain.api.auth.VerifyEmailUseCase;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.Content;
@@ -31,6 +34,8 @@ class AuthController {
     private final AuthenticateUseCase authenticateUseCase;
     private final RequestPasswordResetUseCase requestPasswordResetUseCase;
     private final ResetPasswordUseCase resetPasswordUseCase;
+    private final RequestEmailVerificationUseCase requestEmailVerificationUseCase;
+    private final VerifyEmailUseCase verifyEmailUseCase;
 
     @Operation(
             summary = "Iniciar sesión",
@@ -114,6 +119,22 @@ class AuthController {
                 request.token(),
                 request.password()
         ));
+        return ResponseEntity.noContent().build();
+    }
+
+    @PostMapping(value = "/email-verification/request", consumes = MediaType.APPLICATION_JSON_VALUE)
+    public ResponseEntity<Void> requestEmailVerification(
+            @Valid @RequestBody RequestPasswordResetRequest request
+    ) {
+        requestEmailVerificationUseCase.request(request.email());
+        return ResponseEntity.accepted().build();
+    }
+
+    @PostMapping(value = "/email-verification", consumes = MediaType.APPLICATION_JSON_VALUE)
+    public ResponseEntity<Void> verifyEmail(
+            @Valid @RequestBody VerifyEmailRequest request
+    ) {
+        verifyEmailUseCase.verify(request.token());
         return ResponseEntity.noContent().build();
     }
 }

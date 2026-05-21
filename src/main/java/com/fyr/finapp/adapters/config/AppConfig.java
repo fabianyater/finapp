@@ -16,13 +16,16 @@ import com.fyr.finapp.application.usecase.subscription.*;
 import com.fyr.finapp.domain.api.subscription.*;
 import com.fyr.finapp.domain.spi.subscription.ISubscriptionRepository;
 import com.fyr.finapp.adapters.driven.security.auth.AuthenticationAdapter;
+import com.fyr.finapp.adapters.driven.mail.ResendEmailVerificationDeliveryAdapter;
 import com.fyr.finapp.adapters.driven.mail.ResendPasswordResetDeliveryAdapter;
+import com.fyr.finapp.adapters.driven.mail.SmtpEmailVerificationDeliveryAdapter;
 import com.fyr.finapp.adapters.driven.mail.SmtpPasswordResetDeliveryAdapter;
 import com.fyr.finapp.adapters.driven.security.encryption.EncryptionAdapter;
 import com.fyr.finapp.adapters.driven.security.jwt.JwtProperties;
 import com.fyr.finapp.adapters.driven.security.jwt.JwtProvider;
 import com.fyr.finapp.application.usecase.account.*;
 import com.fyr.finapp.application.usecase.auth.AuthenticationService;
+import com.fyr.finapp.application.usecase.auth.EmailVerificationService;
 import com.fyr.finapp.application.usecase.auth.PasswordResetService;
 import com.fyr.finapp.application.usecase.category.*;
 import com.fyr.finapp.domain.api.category.GetCategorySummaryUseCase;
@@ -37,9 +40,7 @@ import com.fyr.finapp.application.usecase.user.UpdateProfileService;
 import com.fyr.finapp.application.usecase.user.UserDetailsService;
 import com.fyr.finapp.application.usecase.user.UserService;
 import com.fyr.finapp.domain.api.account.*;
-import com.fyr.finapp.domain.api.auth.AuthenticateUseCase;
-import com.fyr.finapp.domain.api.auth.RequestPasswordResetUseCase;
-import com.fyr.finapp.domain.api.auth.ResetPasswordUseCase;
+import com.fyr.finapp.domain.api.auth.*;
 import com.fyr.finapp.domain.api.category.*;
 import com.fyr.finapp.domain.api.transaction.*;
 import com.fyr.finapp.domain.api.user.CreateUserUseCase;
@@ -49,6 +50,8 @@ import com.fyr.finapp.domain.api.user.UpdateProfileUseCase;
 import com.fyr.finapp.domain.api.user.UserDetailsUseCase;
 import com.fyr.finapp.domain.spi.account.IAccountRepository;
 import com.fyr.finapp.domain.spi.auth.IAuthenticationRepository;
+import com.fyr.finapp.domain.spi.auth.IEmailVerificationDeliveryRepository;
+import com.fyr.finapp.domain.spi.auth.IEmailVerificationTokenRepository;
 import com.fyr.finapp.domain.spi.auth.IEncryptionRepository;
 import com.fyr.finapp.domain.spi.auth.IPasswordResetDeliveryRepository;
 import com.fyr.finapp.domain.spi.auth.IPasswordResetTokenRepository;
@@ -124,6 +127,13 @@ public class AppConfig {
     }
 
     @Bean
+    public IEmailVerificationTokenRepository emailVerificationTokenRepository(
+            EmailVerificationTokenJpaRepository emailVerificationTokenJpaRepository,
+            EntityManager em) {
+        return new EmailVerificationTokenAdapter(emailVerificationTokenJpaRepository, em);
+    }
+
+    @Bean
     @ConditionalOnProperty(name = "password-reset.delivery", havingValue = "smtp", matchIfMissing = true)
     public IPasswordResetDeliveryRepository passwordResetDeliveryRepository(
             JavaMailSender mailSender,
@@ -139,6 +149,24 @@ public class AppConfig {
             @Value("${password-reset.url:http://localhost:3000/reset-password}") String resetUrl,
             @Value("${password-reset.from}") String from) {
         return new ResendPasswordResetDeliveryAdapter(new Resend(apiKey), from, resetUrl);
+    }
+
+    @Bean
+    @ConditionalOnProperty(name = "password-reset.delivery", havingValue = "smtp", matchIfMissing = true)
+    public IEmailVerificationDeliveryRepository smtpEmailVerificationDeliveryRepository(
+            JavaMailSender mailSender,
+            @Value("${email-verification.url:http://localhost:3000/verify-email}") String verificationUrl,
+            @Value("${password-reset.from}") String from) {
+        return new SmtpEmailVerificationDeliveryAdapter(mailSender, from, verificationUrl);
+    }
+
+    @Bean
+    @ConditionalOnProperty(name = "password-reset.delivery", havingValue = "resend")
+    public IEmailVerificationDeliveryRepository resendEmailVerificationDeliveryRepository(
+            @Value("${resend.api-key}") String apiKey,
+            @Value("${email-verification.url:http://localhost:3000/verify-email}") String verificationUrl,
+            @Value("${password-reset.from}") String from) {
+        return new ResendEmailVerificationDeliveryAdapter(new Resend(apiKey), from, verificationUrl);
     }
 
     @Bean
@@ -191,6 +219,17 @@ public class AppConfig {
     }
 
     @Bean
+    public EmailVerificationService emailVerificationService(
+            IUserRepository userRepository,
+            IEmailVerificationTokenRepository emailVerificationTokenRepository,
+            IEmailVerificationDeliveryRepository emailVerificationDeliveryRepository) {
+        return new EmailVerificationService(
+                userRepository,
+                emailVerificationTokenRepository,
+                emailVerificationDeliveryRepository);
+    }
+
+    @Bean
     public RequestPasswordResetUseCase requestPasswordResetUseCase(
             PasswordResetService passwordResetService,
             TransactionalExecutor tx) {
@@ -211,15 +250,40 @@ public class AppConfig {
     }
 
     @Bean
+    public RequestEmailVerificationUseCase requestEmailVerificationUseCase(
+            EmailVerificationService emailVerificationService,
+            TransactionalExecutor tx) {
+        return email -> tx.required(() -> {
+            emailVerificationService.request(email);
+            return null;
+        });
+    }
+
+    @Bean
+    public VerifyEmailUseCase verifyEmailUseCase(
+            EmailVerificationService emailVerificationService,
+            TransactionalExecutor tx) {
+        return token -> tx.required(() -> {
+            emailVerificationService.verify(token);
+            return null;
+        });
+    }
+
+    @Bean
     public CreateUserUseCase createUserUseCase(
             IUserRepository userRepositoryPort,
             IUserPreferenceRepository preferenceRepositoryPort,
             IAccountRepository accountRepository,
             IEncryptionRepository encryptionRepository,
+            EmailVerificationService emailVerificationService,
             TransactionalExecutor tx) {
         CreateUserUseCase core = new UserService(userRepositoryPort, preferenceRepositoryPort, accountRepository, encryptionRepository);
 
-        return command -> tx.required(() -> core.create(command));
+        return command -> tx.required(() -> {
+            var result = core.create(command);
+            emailVerificationService.request(result.email());
+            return result;
+        });
     }
 
     @Bean

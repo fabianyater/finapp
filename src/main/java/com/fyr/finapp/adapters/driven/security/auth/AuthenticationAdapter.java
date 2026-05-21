@@ -12,6 +12,7 @@ import com.fyr.finapp.domain.spi.auth.IAuthenticationRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.BadCredentialsException;
+import org.springframework.security.authentication.DisabledException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -53,6 +54,9 @@ public class AuthenticationAdapter implements IAuthenticationRepository {
             userEntity.setRefreshTokenExpiresAt(null);
             userJpaRepository.save(userEntity);
             throw new BadCredentialsException("Refresh token expired, please log in again");
+        }
+        if (!userEntity.isEmailVerified()) {
+            throw new DisabledException("Email not verified");
         }
 
         SecurityUser principal = (SecurityUser) userDetailsService.loadUserByUsername(userEntity.getEmail());

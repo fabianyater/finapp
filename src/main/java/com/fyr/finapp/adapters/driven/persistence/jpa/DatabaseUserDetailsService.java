@@ -23,9 +23,10 @@ public class DatabaseUserDetailsService implements UserDetailsService {
         return new SecurityUser(
                 user.getId(),
                 user.getEmail(),
-                user.getUsername(),
                 fullName,
-                user.getPasswordHash()
+                user.getEmail(),
+                user.getPasswordHash(),
+                user.isEmailVerified()
         );
     }
 }
