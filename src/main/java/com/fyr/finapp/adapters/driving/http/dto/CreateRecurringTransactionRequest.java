@@ -5,13 +5,13 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
 
 public record CreateRecurringTransactionRequest(
-        @NotBlank String accountId,
+        @NotBlank(message = "Selecciona una cuenta.") String accountId,
         String toAccountId,
         String categoryId,
-        @NotBlank String type,
-        @NotNull @Positive Long amount,
-        @NotBlank String description,
+        @NotBlank(message = "Selecciona el tipo de transaccion.") String type,
+        @NotNull(message = "Ingresa el monto.") @Positive(message = "El monto debe ser mayor a 0.") Long amount,
+        @NotBlank(message = "Escribe una descripcion.") String description,
         String note,
-        @NotBlank String frequency,
-        @NotBlank String nextDueDate
+        @NotBlank(message = "Selecciona una frecuencia.") String frequency,
+        @NotBlank(message = "Selecciona la proxima fecha.") String nextDueDate
 ) {}

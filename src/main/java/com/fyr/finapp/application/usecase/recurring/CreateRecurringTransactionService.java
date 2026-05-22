@@ -57,14 +57,14 @@ public class CreateRecurringTransactionService implements CreateRecurringTransac
         var account = accountValidator.getAccountAndValidateOwnership(accountId, userId);
 
         if (account.isArchived()) {
-            throw new ValidationException("Cannot create recurring transaction for archived account", AccountErrorCode.ACCOUNT_ARCHIVED);
+            throw new ValidationException("No puedes crear una recurrente en una cuenta archivada.", AccountErrorCode.ACCOUNT_ARCHIVED);
         }
 
         CategoryId categoryId = null;
         if (command.categoryId() != null && !command.categoryId().isBlank()) {
             categoryId = CategoryId.of(command.categoryId());
             var category = categoryRepository.findById(categoryId)
-                    .orElseThrow(() -> new NotFoundException("Category not found", CategoryErrorCode.CATEGORY_NOT_FOUND));
+                    .orElseThrow(() -> new NotFoundException("No encontramos la categoria seleccionada.", CategoryErrorCode.CATEGORY_NOT_FOUND));
             if (!category.getUserId().equals(userId)) {
                 throw new ForbiddenException("Access denied to this category", CategoryErrorCode.ACCESS_DENIED);
             }

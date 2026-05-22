@@ -51,13 +51,13 @@ public class UpdateCategoryService implements UpdateCategoryUseCase {
     private Category getCategoryAndValidateOwnership(CategoryId categoryId, UserId userId) {
         Category category = categoryRepository.findById(categoryId)
                 .orElseThrow(() -> new NotFoundException(
-                        "Category not found or unauthorized",
+                        "No encontramos esa categoria.",
                         CategoryErrorCode.CATEGORY_NOT_FOUND
                 ));
 
         if (!category.getUserId().equals(userId)) {
             throw new ForbiddenException(
-                    "Category not found or unauthorized",
+                    "No tienes acceso a esa categoria.",
                     CategoryErrorCode.ACCESS_DENIED
             );
         }
@@ -70,7 +70,7 @@ public class UpdateCategoryService implements UpdateCategoryUseCase {
 
         if (categoryRepository.existsByUserIdAndTypeAndName(userId, existingCategory.getType(), newName)) {
             throw new ValidationException(
-                    "A category of type " + existingCategory.getType() + " with the name '" + newName.value() + "' already exists",
+                    "Ya existe una categoria de ese tipo con el nombre '" + newName.value() + "'.",
                     CategoryErrorCode.NAME_ALREADY_EXISTS
             );
         }

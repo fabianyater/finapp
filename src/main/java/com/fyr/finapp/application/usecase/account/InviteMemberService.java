@@ -52,20 +52,20 @@ public class InviteMemberService implements InviteMemberUseCase {
 
         var targetUser = userRepository.findByEmail(email)
                 .orElseThrow(() -> new NotFoundException(
-                        "User not found with email=" + email,
+                        "No encontramos un usuario con ese correo.",
                         UserErrorCode.USER_NOT_FOUND
                 ));
 
         if (targetUser.getId().equals(inviterId)) {
-            throw new ValidationException("Cannot invite yourself to the account", AccountErrorCode.CANNOT_INVITE_SELF);
+            throw new ValidationException("No puedes invitarte a tu propia cuenta.", AccountErrorCode.CANNOT_INVITE_SELF);
         }
 
         if (accountRepository.isMember(accId, targetUser.getId())) {
-            throw new ValidationException("User is already a member of this account", AccountErrorCode.ALREADY_MEMBER);
+            throw new ValidationException("Ese usuario ya es miembro de la cuenta.", AccountErrorCode.ALREADY_MEMBER);
         }
 
         if (invitationRepository.hasPendingInvite(accId.value(), targetUser.getId().value())) {
-            throw new ValidationException("User already has a pending invitation for this account", AccountErrorCode.ALREADY_MEMBER);
+            throw new ValidationException("Ese usuario ya tiene una invitacion pendiente para esta cuenta.", AccountErrorCode.ALREADY_MEMBER);
         }
 
         var invitationId = invitationRepository.save(accId.value(), inviterId.value(), targetUser.getId().value());

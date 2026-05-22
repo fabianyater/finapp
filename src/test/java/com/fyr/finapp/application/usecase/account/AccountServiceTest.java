@@ -87,7 +87,7 @@ class AccountServiceTest {
 
         ValidationException exception = assertThrows(ValidationException.class, () -> accountService.create(command));
         assertEquals(AccountErrorCode.INVALID_INITIAL_BALANCE, exception.getCode());
-        assertTrue(exception.getMessage().contains("CASH accounts should not have negative initial balance"));
+        assertTrue(exception.getMessage().contains("El saldo inicial no puede ser negativo"));
     }
 
     @Test

@@ -73,7 +73,7 @@ class UserServiceTest {
 
         assertThatThrownBy(() -> userService.create(createUserCommand))
                 .isInstanceOf(ConflictException.class)
-                .hasMessageContaining("Email already exists");
+                .hasMessageContaining("Ya existe una cuenta con ese correo");
 
         verify(userRepository).existsByEmail(email);
         verifyNoInteractions(encryptionRepository);

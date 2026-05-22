@@ -43,7 +43,7 @@ public class ErrorHandler {
         var body = new ApiError(
                 "CONCURRENT_MODIFICATION",
                 HttpStatus.CONFLICT.value(),
-                "This data was modified by another operation. Please refresh and try again.",
+                "Estos datos cambiaron en otra operacion. Actualiza e intenta de nuevo.",
                 Map.of()
         );
 
@@ -65,7 +65,10 @@ public class ErrorHandler {
         var body = new ApiError(
                 "VALIDATION_ERROR",
                 HttpStatus.BAD_REQUEST.value(),
-                "Request validation failed",
+                errors.values().stream()
+                        .flatMap(List::stream)
+                        .findFirst()
+                        .orElse("Revisa los campos marcados e intenta de nuevo."),
                 errors
         );
 
@@ -90,7 +93,7 @@ public class ErrorHandler {
 
         // Spring's internal "Bad credentials" message is not user-friendly
         String message = "Bad credentials".equalsIgnoreCase(ex.getMessage())
-                ? "Invalid email or password"
+                ? "El correo o la contrasena no son correctos."
                 : ex.getMessage();
 
         var body = new ApiError("INVALID_CREDENTIALS", HttpStatus.UNAUTHORIZED.value(), message, Map.of());
@@ -105,7 +108,7 @@ public class ErrorHandler {
         var body = new ApiError(
                 "EMAIL_NOT_VERIFIED",
                 HttpStatus.FORBIDDEN.value(),
-                "Verify your email before signing in",
+                "Verifica tu correo antes de iniciar sesion.",
                 Map.of()
         );
 
@@ -119,7 +122,7 @@ public class ErrorHandler {
         var body = new ApiError(
                 "SERVER_ERROR",
                 HttpStatus.INTERNAL_SERVER_ERROR.value(),
-                "Unexpected error",
+                "Ocurrio un error inesperado. Intenta de nuevo.",
                 Map.of()
         );
 

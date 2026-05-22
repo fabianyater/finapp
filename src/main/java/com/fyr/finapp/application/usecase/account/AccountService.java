@@ -34,7 +34,7 @@ public class AccountService implements CreateAccountUseCase {
 
         if (accountRepository.existsByUserIdAndName(userId, account.getName())) {
             throw new ValidationException(
-                    "An account with the name '" + account.getName().value() + "' already exists.",
+                    "Ya tienes una cuenta con el nombre '" + account.getName().value() + "'.",
                     AccountErrorCode.NAME_ALREADY_EXISTS
             );
 
@@ -63,7 +63,7 @@ public class AccountService implements CreateAccountUseCase {
         if ((type == AccountType.CASH || type == AccountType.BANK)
                 && initialBalance.isNegative()) {
             throw new ValidationException(
-                    type.name() + " accounts should not have negative initial balance",
+                    "El saldo inicial no puede ser negativo para cuentas de efectivo o banco.",
                     AccountErrorCode.INVALID_INITIAL_BALANCE
             );
         }

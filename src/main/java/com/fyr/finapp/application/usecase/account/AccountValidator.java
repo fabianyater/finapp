@@ -38,7 +38,7 @@ public class AccountValidator {
         Account account = getAccountOrThrow(accountId);
         if (!account.getUserId().equals(userId) && !accountRepository.isMember(accountId, userId)) {
             throw new ForbiddenException(
-                    "You don't have access to this account",
+                    "No tienes acceso a esta cuenta.",
                     AccountErrorCode.ACCESS_DENIED
             );
         }
@@ -55,7 +55,7 @@ public class AccountValidator {
     public @NonNull Account getAccountOrThrow(AccountId accountId) {
         return accountRepository.findById(accountId)
                 .orElseThrow(() -> new NotFoundException(
-                        "Account not found for id=" + accountId,
+                        "No encontramos esa cuenta.",
                         AccountErrorCode.ACCOUNT_NOT_FOUND
                 ));
     }
@@ -70,7 +70,7 @@ public class AccountValidator {
     public void validateOwnership(Account account, UserId userId) {
         if (!account.getUserId().equals(userId)) {
             throw new ForbiddenException(
-                    "You don't have access to this account",
+                    "No tienes acceso a esta cuenta.",
                     AccountErrorCode.ACCESS_DENIED
             );
         }
@@ -86,7 +86,7 @@ public class AccountValidator {
     public void validateUniqueName(UserId userId, AccountName name) {
         if (accountRepository.existsByUserIdAndName(userId, name)) {
             throw new ValidationException(
-                    "An account with this name already exists",
+                    "Ya tienes una cuenta con ese nombre.",
                     AccountErrorCode.NAME_ALREADY_EXISTS
             );
         }
@@ -119,7 +119,7 @@ public class AccountValidator {
     public void validateAccountNotArchived(Account account) {
         if (account.isArchived()) {
             throw new ValidationException(
-                    "Cannot update transaction to archived account",
+                    "No puedes usar una cuenta archivada.",
                     AccountErrorCode.ACCOUNT_ARCHIVED
             );
         }
@@ -135,7 +135,7 @@ public class AccountValidator {
     public void validateSameCurrency(Account oldAccount, Account newAccount) {
         if (!oldAccount.getCurrency().equals(newAccount.getCurrency())) {
             throw new ValidationException(
-                    "Cannot move transaction between accounts with different currencies",
+                    "No puedes mover transacciones entre cuentas con monedas diferentes.",
                     TransactionErrorCode.CURRENCY_MISMATCH
             );
         }

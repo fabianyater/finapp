@@ -93,14 +93,14 @@ public class Transaction {
 
         if (amount.isNegative() || amount.isZero()) {
             throw new ValidationException(
-                    "Amount cannot be negative",
+                    "El monto debe ser mayor a 0.",
                     TransactionErrorCode.AMOUNT_NEGATIVE
             );
         }
 
         if (description == null || description.isBlank()) {
             throw new ValidationException(
-                    "Description cannot be empty",
+                    "Escribe una descripcion para la transaccion.",
                     TransactionErrorCode.DESCRIPTION_REQUIRED
             );
         }
@@ -201,21 +201,21 @@ public class Transaction {
     ) {
         if (isDeleted()) {
             throw new ValidationException(
-                    "Cannot update a deleted transaction",
+                    "No puedes editar una transaccion eliminada.",
                     TransactionErrorCode.TRANSACTION_DELETED
             );
         }
 
         if (amount.isNegative() || amount.isZero()) {
             throw new ValidationException(
-                    "Amount cannot be negative",
+                    "El monto debe ser mayor a 0.",
                     TransactionErrorCode.AMOUNT_NEGATIVE
             );
         }
 
         if (description == null || description.isBlank()) {
             throw new ValidationException(
-                    "Description cannot be empty",
+                    "Escribe una descripcion para la transaccion.",
                     TransactionErrorCode.DESCRIPTION_REQUIRED
             );
         }

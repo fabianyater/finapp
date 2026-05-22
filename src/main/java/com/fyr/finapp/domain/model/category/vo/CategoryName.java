@@ -8,16 +8,16 @@ public record CategoryName(String value) {
 
     public CategoryName {
         if (value == null) {
-            throw new ValidationException("Category name cannot be null", CategoryErrorCode.NAME_REQUIRED);
+            throw new ValidationException("Escribe el nombre de la categoria.", CategoryErrorCode.NAME_REQUIRED);
         }
 
         String trimmed = value.trim();
         if (trimmed.isEmpty()) {
-            throw new ValidationException("Category name cannot be blank", CategoryErrorCode.NAME_REQUIRED);
+            throw new ValidationException("Escribe el nombre de la categoria.", CategoryErrorCode.NAME_REQUIRED);
         }
 
         if (trimmed.length() > MAX_LENGTH) {
-            throw new ValidationException("Category name cannot exceed " + MAX_LENGTH + " characters", CategoryErrorCode.NAME_TOO_LONG);
+            throw new ValidationException("El nombre de la categoria no puede superar " + MAX_LENGTH + " caracteres.", CategoryErrorCode.NAME_TOO_LONG);
         }
 
         value = trimmed;

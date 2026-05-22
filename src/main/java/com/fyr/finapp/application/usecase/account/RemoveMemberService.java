@@ -43,14 +43,14 @@ public class RemoveMemberService implements RemoveMemberUseCase {
 
         if (account.getUserId().equals(memberId)) {
             throw new ValidationException(
-                    "Cannot remove the account owner",
+                    "No puedes quitar al propietario de la cuenta.",
                     AccountErrorCode.CANNOT_REMOVE_OWNER
             );
         }
 
         if (!accountRepository.isMember(accId, memberId)) {
             throw new NotFoundException(
-                    "Member not found in this account",
+                    "Ese usuario no es miembro de esta cuenta.",
                     AccountErrorCode.MEMBER_NOT_FOUND
             );
         }

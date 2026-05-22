@@ -44,15 +44,15 @@ public class RecordSubscriptionPaymentService implements RecordSubscriptionPayme
     public Result record(String id, Command command) {
         var userId = authenticationRepository.getCurrentUserId();
         var subscription = subscriptionRepository.findById(SubscriptionId.of(id), userId)
-                .orElseThrow(() -> new NotFoundException("Subscription not found", null));
+                .orElseThrow(() -> new NotFoundException("No encontramos esa suscripcion.", null));
         if (subscription.getStatus() == SubscriptionStatus.CANCELED) {
-            throw new ValidationException("Cannot record payment for a canceled subscription", null);
+            throw new ValidationException("No puedes registrar pagos en una suscripcion cancelada.", null);
         }
 
         var account = accountValidator.getAccountAndValidateAccess(subscription.getAccountId(), userId);
         accountValidator.validateAccountNotArchived(account);
         if (account.getCurrentBalance().subtract(subscription.getAmount()).isNegative()) {
-            throw new ValidationException("Insufficient funds", AccountErrorCode.INSUFFICIENT_FUNDS);
+            throw new ValidationException("No hay saldo suficiente para registrar este pago.", AccountErrorCode.INSUFFICIENT_FUNDS);
         }
 
         var paidDate = command.paidDate() != null && !command.paidDate().isBlank()

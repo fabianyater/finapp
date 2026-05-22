@@ -31,14 +31,14 @@ public class CreateBudgetService implements CreateBudgetUseCase {
         var categoryId = CategoryId.of(command.categoryId());
 
         var category = categoryRepository.findById(categoryId)
-                .orElseThrow(() -> new NotFoundException("Category not found", null));
+                .orElseThrow(() -> new NotFoundException("No encontramos la categoria del presupuesto.", null));
 
         if (!category.belongsToUser(userId)) {
-            throw new NotFoundException("Category not found", null);
+            throw new NotFoundException("No encontramos la categoria del presupuesto.", null);
         }
 
         budgetRepository.findByCategoryIdAndUserId(categoryId, userId).ifPresent(b -> {
-            throw new ConflictException("A budget already exists for this category", null);
+            throw new ConflictException("Esa categoria ya tiene un presupuesto.", null);
         });
 
         var budget = Budget.create(userId, categoryId, command.limitAmount());

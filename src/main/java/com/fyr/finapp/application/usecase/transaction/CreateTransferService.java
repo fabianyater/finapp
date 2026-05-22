@@ -47,7 +47,7 @@ public class CreateTransferService implements CreateTransferUseCase {
 
         if (fromId.equals(toId)) {
             throw new ValidationException(
-                    "Cannot transfer to the same account",
+                    "La cuenta de origen y destino deben ser diferentes.",
                     AccountErrorCode.ACCOUNT_NOT_FOUND
             );
         }
@@ -56,16 +56,16 @@ public class CreateTransferService implements CreateTransferUseCase {
         var toAccount = accountValidator.getAccountAndValidateOwnership(toId, userId);
 
         if (fromAccount.isArchived()) {
-            throw new ValidationException("Source account is archived", AccountErrorCode.ACCOUNT_ARCHIVED);
+            throw new ValidationException("No puedes transferir desde una cuenta archivada.", AccountErrorCode.ACCOUNT_ARCHIVED);
         }
         if (toAccount.isArchived()) {
-            throw new ValidationException("Destination account is archived", AccountErrorCode.ACCOUNT_ARCHIVED);
+            throw new ValidationException("No puedes transferir a una cuenta archivada.", AccountErrorCode.ACCOUNT_ARCHIVED);
         }
 
         var amount = Money.of(command.amount(), fromAccount.getCurrency().code());
 
         if (fromAccount.getCurrentBalance().subtract(amount).isNegative()) {
-            throw new ValidationException("Insufficient funds", AccountErrorCode.INSUFFICIENT_FUNDS);
+            throw new ValidationException("No hay saldo suficiente en la cuenta de origen.", AccountErrorCode.INSUFFICIENT_FUNDS);
         }
 
         var occurredOn = Instant.parse(command.occurredOn());

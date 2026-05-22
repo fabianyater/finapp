@@ -63,7 +63,7 @@ public class CreateTransactionService implements CreateTransactionUseCase {
 
         if (type.isTransfer()) {
             throw new ValidationException(
-                    "Use POST /transfers to create transfer transactions",
+                    "Usa una transferencia para mover dinero entre cuentas.",
                     TransactionErrorCode.INVALID_TYPE
             );
         }
@@ -81,7 +81,7 @@ public class CreateTransactionService implements CreateTransactionUseCase {
             log.warn("Insufficient funds for userId={} accountId={} amount={}",
                     userId.value(), accountId.value(), command.amount());
             throw new ValidationException(
-                    "Insufficient funds",
+                    "No hay saldo suficiente en la cuenta seleccionada.",
                     AccountErrorCode.INSUFFICIENT_FUNDS
             );
         }
@@ -121,7 +121,7 @@ public class CreateTransactionService implements CreateTransactionUseCase {
     private void validateAccountNotArchived(Account account) {
         if (account.isArchived()) {
             throw new ValidationException(
-                    "Cannot create transaction in archived account",
+                    "No puedes crear transacciones en una cuenta archivada.",
                     AccountErrorCode.ACCOUNT_ARCHIVED
             );
         }
@@ -137,7 +137,7 @@ public class CreateTransactionService implements CreateTransactionUseCase {
     private Category getCategoryOrThrow(CategoryId categoryId) {
         return categoryRepository.findById(categoryId)
                 .orElseThrow(() -> new ValidationException(
-                        "Category not found",
+                        "No encontramos la categoria seleccionada.",
                         CategoryErrorCode.CATEGORY_NOT_FOUND
                 ));
     }
@@ -145,7 +145,7 @@ public class CreateTransactionService implements CreateTransactionUseCase {
     public void validateOwnership(Category category, UserId userId) {
         if (!category.getUserId().equals(userId)) {
             throw new ForbiddenException(
-                    "You don't have access to this category",
+                    "No tienes acceso a la categoria seleccionada.",
                     CategoryErrorCode.ACCESS_DENIED
             );
         }
@@ -154,7 +154,7 @@ public class CreateTransactionService implements CreateTransactionUseCase {
     private void validateCategoryType(TransactionType transactionType, Category category) {
         if (!category.getType().equals(transactionType)) {
             throw new ValidationException(
-                    "Category type does not match transaction type",
+                    "La categoria seleccionada no coincide con el tipo de transaccion.",
                     CategoryErrorCode.CATEGORY_TYPE_MISMATCH
             );
         }

@@ -63,7 +63,7 @@ public class UpdateTransactionService implements UpdateTransactionUseCase {
 
         if (transaction.getType().isTransfer()) {
             throw new ValidationException(
-                    "Transfer transactions cannot be edited",
+                    "Las transferencias no se editan desde una transaccion.",
                     TransactionErrorCode.INVALID_TYPE
             );
         }
@@ -97,7 +97,7 @@ public class UpdateTransactionService implements UpdateTransactionUseCase {
 
         var account = accountRepository.findById(accountId)
                 .orElseThrow(() -> new ValidationException(
-                        "Old account not found",
+                        "No encontramos la cuenta original de la transaccion.",
                         AccountErrorCode.ACCOUNT_NOT_FOUND
                 ));
 
@@ -156,7 +156,7 @@ public class UpdateTransactionService implements UpdateTransactionUseCase {
                         original.accountId().value(), newState.amount(), original.account.getUserId());
 
                 throw new ValidationException(
-                        "Insufficient funds in account",
+                        "No hay saldo suficiente en la cuenta.",
                         AccountErrorCode.INSUFFICIENT_FUNDS
                 );
             }
@@ -168,7 +168,7 @@ public class UpdateTransactionService implements UpdateTransactionUseCase {
                         newState.accountId().value(), newState.amount());
 
                 throw new ValidationException(
-                        "Insufficient funds in target account",
+                        "No hay saldo suficiente en la cuenta seleccionada.",
                         AccountErrorCode.INSUFFICIENT_FUNDS
                 );
             }
@@ -223,7 +223,7 @@ public class UpdateTransactionService implements UpdateTransactionUseCase {
                     log.warn("Transaction not found id={} userId={}", transactionId.value(), userId.value());
 
                     return new ValidationException(
-                            "Transaction not found",
+                            "No encontramos esa transaccion.",
                             TransactionErrorCode.TRANSACTION_NOT_FOUND
                     );
                 });
@@ -239,13 +239,13 @@ public class UpdateTransactionService implements UpdateTransactionUseCase {
     private Category getCategoryAndValidateOwnership(CategoryId categoryId, UserId userId) {
         var category = categoryRepository.findById(categoryId)
                 .orElseThrow(() -> new ValidationException(
-                        "Category not found",
+                        "No encontramos la categoria seleccionada.",
                         CategoryErrorCode.CATEGORY_NOT_FOUND
                 ));
 
         if (!category.getUserId().equals(userId)) {
             throw new ForbiddenException(
-                    "You don't have access to this category",
+                    "No tienes acceso a la categoria seleccionada.",
                     CategoryErrorCode.ACCESS_DENIED
             );
         }
@@ -256,7 +256,7 @@ public class UpdateTransactionService implements UpdateTransactionUseCase {
     private void validateCategoryType(TransactionType transactionType, Category category) {
         if (!category.getType().equals(transactionType)) {
             throw new ValidationException(
-                    "Category type does not match transaction type",
+                    "La categoria seleccionada no coincide con el tipo de transaccion.",
                     CategoryErrorCode.CATEGORY_TYPE_MISMATCH
             );
         }
