@@ -15,6 +15,8 @@ public interface SubscriptionJpaRepository extends JpaRepository<SubscriptionEnt
 
     Optional<SubscriptionEntity> findByIdAndUser_Id(UUID id, UUID userId);
 
+    long countByStatus(String status);
+
     @Query(value = """
             SELECT * FROM subscriptions
             WHERE status = 'ACTIVE'

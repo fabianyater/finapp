@@ -16,6 +16,8 @@ public interface RecurringTransactionJpaRepository extends JpaRepository<Recurri
 
     Optional<RecurringTransactionEntity> findByIdAndUser_Id(UUID id, UUID userId);
 
+    long countByActiveTrue();
+
     @Query(value = """
             SELECT * FROM recurring_transactions
             WHERE is_active = true

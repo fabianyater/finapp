@@ -1,6 +1,7 @@
 package com.fyr.finapp.adapters.driven.persistence.jpa.repository;
 
 import com.fyr.finapp.adapters.driven.persistence.jpa.dto.CategorySummaryDto;
+import com.fyr.finapp.adapters.driven.persistence.jpa.dto.DailyCountView;
 import com.fyr.finapp.adapters.driven.persistence.jpa.entity.TransactionEntity;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
@@ -94,4 +95,17 @@ public interface TransactionJpaRepository extends
             @Param("dateFrom") OffsetDateTime dateFrom,
             @Param("dateTo") OffsetDateTime dateTo
     );
+
+    @Query(value = "SELECT COUNT(*) FROM transactions WHERE deleted_at IS NOT NULL", nativeQuery = true)
+    long countDeleted();
+
+    @Query(value = """
+            SELECT CAST(created_at AS DATE) AS day, COUNT(*) AS total
+            FROM transactions
+            WHERE deleted_at IS NULL
+              AND created_at >= :from
+            GROUP BY CAST(created_at AS DATE)
+            ORDER BY day
+            """, nativeQuery = true)
+    List<DailyCountView> countCreatedByDaySince(@Param("from") OffsetDateTime from);
 }
