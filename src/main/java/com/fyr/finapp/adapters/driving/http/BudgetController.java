@@ -14,6 +14,7 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
 import java.util.List;
+import java.time.YearMonth;
 
 @Tag(name = "Budgets", description = "Budget management endpoints")
 @RestController
@@ -30,8 +31,11 @@ public class BudgetController {
 
     @PreAuthorize("isAuthenticated()")
     @GetMapping(produces = MediaType.APPLICATION_JSON_VALUE)
-    public ResponseEntity<List<BudgetResponse>> list() {
-        var results = listBudgetsUseCase.list().stream().map(BudgetResponse::from).toList();
+    public ResponseEntity<List<BudgetResponse>> list(
+            @RequestParam(required = false) Integer year,
+            @RequestParam(required = false) Integer month) {
+        var period = year != null && month != null ? YearMonth.of(year, month) : YearMonth.now();
+        var results = listBudgetsUseCase.list(period).stream().map(BudgetResponse::from).toList();
         return ResponseEntity.ok(results);
     }
 

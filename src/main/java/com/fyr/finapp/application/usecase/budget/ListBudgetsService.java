@@ -19,9 +19,8 @@ public class ListBudgetsService implements ListBudgetsUseCase {
     }
 
     @Override
-    public List<BudgetResult> list() {
+    public List<BudgetResult> list(YearMonth month) {
         var userId = authenticationRepository.getCurrentUserId();
-        var month = YearMonth.now();
         var periodStart = month.atDay(1).atStartOfDay().toInstant(ZoneOffset.UTC);
         var periodEnd = month.plusMonths(1).atDay(1).atStartOfDay().toInstant(ZoneOffset.UTC);
 
