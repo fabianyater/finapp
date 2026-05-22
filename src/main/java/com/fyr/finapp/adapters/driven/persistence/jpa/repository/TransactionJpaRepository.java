@@ -2,6 +2,7 @@ package com.fyr.finapp.adapters.driven.persistence.jpa.repository;
 
 import com.fyr.finapp.adapters.driven.persistence.jpa.dto.CategorySummaryDto;
 import com.fyr.finapp.adapters.driven.persistence.jpa.dto.DailyCountView;
+import com.fyr.finapp.adapters.driven.persistence.jpa.dto.AccountTransactionCountView;
 import com.fyr.finapp.adapters.driven.persistence.jpa.entity.TransactionEntity;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
@@ -108,4 +109,12 @@ public interface TransactionJpaRepository extends
             ORDER BY day
             """, nativeQuery = true)
     List<DailyCountView> countCreatedByDaySince(@Param("from") OffsetDateTime from);
+
+    @Query("""
+            SELECT t.accounts.id AS accountId, COUNT(t.id) AS total
+            FROM TransactionEntity t
+            WHERE t.accounts.id IN :accountIds
+            GROUP BY t.accounts.id
+            """)
+    List<AccountTransactionCountView> countByAccountIds(@Param("accountIds") List<UUID> accountIds);
 }

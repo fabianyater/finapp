@@ -8,6 +8,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 public interface AccountJpaRepository extends
@@ -23,4 +24,10 @@ public interface AccountJpaRepository extends
 
     @Query("SELECT a FROM AccountEntity a WHERE a.user.id = :userId OR a.id IN (SELECT m.accountId FROM AccountMemberEntity m WHERE m.userId = :userId)")
     List<AccountEntity> findAllAccessibleByUserId(@Param("userId") UUID userId);
+
+    @Query("SELECT a FROM AccountEntity a JOIN FETCH a.user WHERE a.id = :accountId")
+    Optional<AccountEntity> findWithOwnerById(@Param("accountId") UUID accountId);
+
+    @Query("SELECT a FROM AccountEntity a JOIN FETCH a.user WHERE a.id IN :accountIds")
+    List<AccountEntity> findAllWithOwnersById(@Param("accountIds") List<UUID> accountIds);
 }

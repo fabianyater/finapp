@@ -119,13 +119,15 @@ public class AccountController {
             @RequestParam(required = false) Set<String> types,
             @RequestParam(required = false) String search,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) Instant createdAfter,
-            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) Instant createdBefore) {
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) Instant createdBefore,
+            @RequestParam(defaultValue = "false") boolean includeSummary) {
         var query = new ListAccountsUseCase.AccountQuery(
                 new PageRequest(page, size, sortBy, direction),
                 types,
                 search,
                 createdAfter,
-                createdBefore
+                createdBefore,
+                includeSummary
         );
 
         var result = listAccountsUseCase.execute(query);

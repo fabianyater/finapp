@@ -38,6 +38,8 @@ public record PagedAccountResponse(
             boolean isDefault,
             boolean isArchived,
             boolean excludeFromTotal,
+            long transactionCount,
+            List<MemberDto> members,
             Instant createdAt,
             Instant updatedAt
     ) {
@@ -54,8 +56,30 @@ public record PagedAccountResponse(
                     account.isDefault(),
                     account.isArchived(),
                     account.excludeFromTotal(),
+                    account.transactionCount(),
+                    account.members().stream()
+                            .map(MemberDto::from)
+                            .toList(),
                     account.createdAt(),
                     account.updatedAt()
+            );
+        }
+    }
+
+    public record MemberDto(
+            String userId,
+            String email,
+            String name,
+            Instant joinedAt,
+            boolean owner
+    ) {
+        public static MemberDto from(com.fyr.finapp.domain.api.account.ListAccountsUseCase.AccountMemberResult member) {
+            return new MemberDto(
+                    member.userId(),
+                    member.email(),
+                    member.name(),
+                    member.joinedAt(),
+                    member.owner()
             );
         }
     }

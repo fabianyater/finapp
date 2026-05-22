@@ -9,6 +9,7 @@ import com.fyr.finapp.domain.shared.pagination.SortDirection;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 
@@ -35,14 +36,15 @@ public interface IAccountRepository {
 
     boolean isMember(AccountId accountId, UserId userId);
 
-    record MemberInfo(String userId, String email, String name, Instant joinedAt) {}
+    record MemberInfo(String userId, String email, String name, Instant joinedAt, boolean owner) {}
 
     record AccountFilters(
             PageRequest pageRequest,
             Set<String> types,
             String search,
             Instant createdAfter,
-            Instant createdBefore
+            Instant createdBefore,
+            boolean includeSummary
     ) {
         public AccountFilters {
             types = types == null ? Set.of() : types;
@@ -67,6 +69,8 @@ public interface IAccountRepository {
 
     record PagedAccounts(
             List<Account> accounts,
+            Map<String, Long> transactionCounts,
+            Map<String, List<MemberInfo>> members,
             long totalElements,
             int totalPages,
             boolean hasNext,

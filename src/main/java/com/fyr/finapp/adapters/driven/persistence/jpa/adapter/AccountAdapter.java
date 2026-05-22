@@ -6,6 +6,7 @@ import com.fyr.finapp.adapters.driven.persistence.jpa.entity.UserEntity;
 import com.fyr.finapp.adapters.driven.persistence.jpa.mapper.IAccountMapper;
 import com.fyr.finapp.adapters.driven.persistence.jpa.repository.AccountJpaRepository;
 import com.fyr.finapp.adapters.driven.persistence.jpa.repository.AccountMemberJpaRepository;
+import com.fyr.finapp.adapters.driven.persistence.jpa.repository.TransactionJpaRepository;
 import com.fyr.finapp.adapters.driven.persistence.jpa.specification.AccountSpecifications;
 import com.fyr.finapp.domain.model.account.Account;
 import com.fyr.finapp.domain.model.account.vo.AccountId;
@@ -21,6 +22,9 @@ import org.springframework.data.jpa.domain.Specification;
 
 import java.time.OffsetDateTime;
 import java.util.List;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -28,6 +32,7 @@ import java.util.UUID;
 public class AccountAdapter implements IAccountRepository {
     private final AccountJpaRepository repo;
     private final AccountMemberJpaRepository memberRepo;
+    private final TransactionJpaRepository transactionRepo;
     private final EntityManager entityManager;
     private final IAccountMapper mapper;
 
@@ -63,9 +68,14 @@ public class AccountAdapter implements IAccountRepository {
                 .stream()
                 .map(mapper::toDomain)
                 .toList();
+        var accountIds = pageResult.getContent().stream()
+                .map(AccountEntity::getId)
+                .toList();
 
         return new PagedAccounts(
                 accounts,
+                filters.includeSummary() ? findTransactionCounts(accountIds) : Map.of(),
+                filters.includeSummary() ? findMembers(accountIds) : Map.of(),
                 pageResult.getTotalElements(),
                 pageResult.getTotalPages(),
                 pageResult.hasNext(),
@@ -98,15 +108,60 @@ public class AccountAdapter implements IAccountRepository {
 
     @Override
     public List<MemberInfo> findMembers(AccountId accountId) {
-        return memberRepo.findMembersWithUsers(accountId.value())
+        var owner = repo.findWithOwnerById(accountId.value())
+                .map(account -> new MemberInfo(
+                        account.getUser().getId().toString(),
+                        account.getUser().getEmail(),
+                        account.getUser().getName(),
+                        account.getCreatedAt().toInstant(),
+                        true
+                ))
+                .stream();
+        var members = memberRepo.findMembersWithUsers(accountId.value())
                 .stream()
                 .map(m -> new MemberInfo(
                         m.getUserId().toString(),
                         m.getUser().getEmail(),
                         m.getUser().getName(),
-                        m.getJoinedAt().toInstant()
-                ))
-                .toList();
+                        m.getJoinedAt().toInstant(),
+                        false
+                ));
+
+        return java.util.stream.Stream.concat(owner, members).toList();
+    }
+
+    private Map<String, Long> findTransactionCounts(List<UUID> accountIds) {
+        if (accountIds.isEmpty()) return Map.of();
+
+        var counts = new HashMap<String, Long>();
+        transactionRepo.countByAccountIds(accountIds)
+                .forEach(count -> counts.put(count.getAccountId().toString(), count.getTotal()));
+        return counts;
+    }
+
+    private Map<String, List<MemberInfo>> findMembers(List<UUID> accountIds) {
+        if (accountIds.isEmpty()) return Map.of();
+
+        var members = new HashMap<String, List<MemberInfo>>();
+        repo.findAllWithOwnersById(accountIds)
+                .forEach(account -> members.computeIfAbsent(account.getId().toString(), ignored -> new ArrayList<>())
+                        .add(new MemberInfo(
+                                account.getUser().getId().toString(),
+                                account.getUser().getEmail(),
+                                account.getUser().getName(),
+                                account.getCreatedAt().toInstant(),
+                                true
+                        )));
+        memberRepo.findMembersWithUsers(accountIds)
+                .forEach(member -> members.computeIfAbsent(member.getAccountId().toString(), ignored -> new ArrayList<>())
+                        .add(new MemberInfo(
+                                member.getUserId().toString(),
+                                member.getUser().getEmail(),
+                                member.getUser().getName(),
+                                member.getJoinedAt().toInstant(),
+                                false
+                        )));
+        return members;
     }
 
     @Override

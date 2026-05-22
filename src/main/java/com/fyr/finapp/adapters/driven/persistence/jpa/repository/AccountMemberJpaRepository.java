@@ -15,6 +15,9 @@ public interface AccountMemberJpaRepository extends JpaRepository<AccountMemberE
     @Query("SELECT m FROM AccountMemberEntity m JOIN FETCH m.user WHERE m.accountId = :accountId")
     List<AccountMemberEntity> findMembersWithUsers(@Param("accountId") UUID accountId);
 
+    @Query("SELECT m FROM AccountMemberEntity m JOIN FETCH m.user WHERE m.accountId IN :accountIds")
+    List<AccountMemberEntity> findMembersWithUsers(@Param("accountIds") List<UUID> accountIds);
+
     boolean existsByAccountIdAndUserId(UUID accountId, UUID userId);
 
     @Transactional

@@ -22,7 +22,7 @@ public class ListAccountsService implements ListAccountsUseCase {
         var pagedAccounts = accountRepository.findByUserId(userId, filters);
 
         var accountResults = pagedAccounts.accounts().stream()
-                .map(this::mapToResult)
+                .map(account -> mapToResult(account, pagedAccounts))
                 .toList();
 
         return new PagedResult<>(
@@ -42,13 +42,15 @@ public class ListAccountsService implements ListAccountsUseCase {
                 query.types(),
                 query.search(),
                 query.createdAfter(),
-                query.createdBefore()
+                query.createdBefore(),
+                query.includeSummary()
         );
     }
 
-    private AccountResult mapToResult(Account account) {
+    private AccountResult mapToResult(Account account, IAccountRepository.PagedAccounts pagedAccounts) {
+        var accountId = account.getId().value().toString();
         return new AccountResult(
-                account.getId().value().toString(),
+                accountId,
                 account.getName().value(),
                 account.getType().name(),
                 account.getInitialBalance().amount(),
@@ -59,6 +61,17 @@ public class ListAccountsService implements ListAccountsUseCase {
                 account.isDefaultAccount(),
                 account.isArchived(),
                 account.isExcludeFromTotal(),
+                pagedAccounts.transactionCounts().getOrDefault(accountId, 0L),
+                pagedAccounts.members().getOrDefault(accountId, java.util.List.of())
+                        .stream()
+                        .map(member -> new AccountMemberResult(
+                                member.userId(),
+                                member.email(),
+                                member.name(),
+                                member.joinedAt(),
+                                member.owner()
+                        ))
+                        .toList(),
                 account.getCreatedAt(),
                 account.getUpdatedAt()
         );

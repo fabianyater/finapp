@@ -175,8 +175,8 @@ public class AppConfig {
     }
 
     @Bean
-    public IAccountRepository accountRepositoryPort(AccountJpaRepository accountJpaRepository, AccountMemberJpaRepository accountMemberJpaRepository, EntityManager em, IAccountMapper accountMapper) {
-        return new AccountAdapter(accountJpaRepository, accountMemberJpaRepository, em, accountMapper);
+    public IAccountRepository accountRepositoryPort(AccountJpaRepository accountJpaRepository, AccountMemberJpaRepository accountMemberJpaRepository, TransactionJpaRepository transactionJpaRepository, EntityManager em, IAccountMapper accountMapper) {
+        return new AccountAdapter(accountJpaRepository, accountMemberJpaRepository, transactionJpaRepository, em, accountMapper);
     }
 
     @Bean

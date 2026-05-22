@@ -30,7 +30,7 @@ public class ListMembersService implements ListMembersUseCase {
 
         return accountRepository.findMembers(accId)
                 .stream()
-                .map(m -> new MemberResult(m.userId(), m.email(), m.name(), m.joinedAt()))
+                .map(m -> new MemberResult(m.userId(), m.email(), m.name(), m.joinedAt(), m.owner()))
                 .toList();
     }
 }

@@ -4,6 +4,7 @@ import com.fyr.finapp.domain.shared.pagination.PageRequest;
 import com.fyr.finapp.domain.shared.pagination.PagedResult;
 
 import java.time.Instant;
+import java.util.List;
 import java.util.Set;
 
 //TODO: Ajustar los mensajes de error, las constantes, etc...
@@ -15,7 +16,8 @@ public interface ListAccountsUseCase {
             Set<String> types,
             String search,
             Instant createdAfter,
-            Instant createdBefore
+            Instant createdBefore,
+            boolean includeSummary
     ) {
         private static final Set<String> VALID_SORT_FIELDS = Set.of("name", "createdAt", "type");
 
@@ -28,7 +30,7 @@ public interface ListAccountsUseCase {
         public static AccountQuery simple(int page, int size) {
             return new AccountQuery(
                     new PageRequest(page, size, "createdAt", null),
-                    Set.of(), null, null, null
+                    Set.of(), null, null, null, false
             );
         }
     }
@@ -45,7 +47,18 @@ public interface ListAccountsUseCase {
             boolean isDefault,
             boolean isArchived,
             boolean excludeFromTotal,
+            long transactionCount,
+            List<AccountMemberResult> members,
             Instant createdAt,
             Instant updatedAt) {
+    }
+
+    record AccountMemberResult(
+            String userId,
+            String email,
+            String name,
+            Instant joinedAt,
+            boolean owner
+    ) {
     }
 }
