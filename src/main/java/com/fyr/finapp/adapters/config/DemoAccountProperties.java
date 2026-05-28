@@ -12,4 +12,6 @@ import org.springframework.stereotype.Component;
 public class DemoAccountProperties {
     private boolean enabled = true;
     private String email = "demo@finapp.com";
+    private boolean seedEnabled = false;
+    private String password;
 }
