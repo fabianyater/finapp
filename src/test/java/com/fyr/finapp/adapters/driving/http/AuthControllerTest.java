@@ -1,5 +1,6 @@
 package com.fyr.finapp.adapters.driving.http;
 
+import com.fyr.finapp.adapters.config.DemoAccountGuard;
 import com.fyr.finapp.adapters.driving.http.dto.LoginRequest;
 import com.fyr.finapp.domain.api.auth.AuthenticateUseCase;
 import com.fyr.finapp.domain.api.auth.RequestEmailVerificationUseCase;
@@ -44,6 +45,9 @@ class AuthControllerTest {
 
     @MockitoBean
     private VerifyEmailUseCase verifyEmailUseCase;
+
+    @MockitoBean
+    private DemoAccountGuard demoAccountGuard;
 
     @Test
     void shouldAuthenticateSuccessfullyWithValidCredentials() throws Exception {

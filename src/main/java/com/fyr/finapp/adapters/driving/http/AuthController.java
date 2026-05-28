@@ -1,5 +1,6 @@
 package com.fyr.finapp.adapters.driving.http;
 
+import com.fyr.finapp.adapters.config.DemoAccountGuard;
 import com.fyr.finapp.adapters.driving.http.dto.LoginRequest;
 import com.fyr.finapp.adapters.driving.http.dto.RefreshTokenRequest;
 import com.fyr.finapp.adapters.driving.http.dto.RequestPasswordResetRequest;
@@ -36,6 +37,7 @@ class AuthController {
     private final ResetPasswordUseCase resetPasswordUseCase;
     private final RequestEmailVerificationUseCase requestEmailVerificationUseCase;
     private final VerifyEmailUseCase verifyEmailUseCase;
+    private final DemoAccountGuard demoAccountGuard;
 
     @Operation(
             summary = "Iniciar sesión",
@@ -107,6 +109,7 @@ class AuthController {
     public ResponseEntity<Void> requestPasswordReset(
             @Valid @RequestBody RequestPasswordResetRequest request
     ) {
+        demoAccountGuard.rejectIfDemoEmail(request.email());
         requestPasswordResetUseCase.request(request.email());
         return ResponseEntity.accepted().build();
     }
@@ -126,6 +129,7 @@ class AuthController {
     public ResponseEntity<Void> requestEmailVerification(
             @Valid @RequestBody RequestPasswordResetRequest request
     ) {
+        demoAccountGuard.rejectIfDemoEmail(request.email());
         requestEmailVerificationUseCase.request(request.email());
         return ResponseEntity.accepted().build();
     }

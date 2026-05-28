@@ -11,6 +11,10 @@ admin:
   metrics:
     emails: ${APP_ADMIN_EMAILS:}
 
+demo-account:
+  enabled: ${DEMO_ACCOUNT_PROTECTION_ENABLED:true}
+  email: ${DEMO_ACCOUNT_EMAIL:demo@finapp.com}
+
 jwt:
   secret: ${JWT_SECRET}
   expirationInSeconds: 3600

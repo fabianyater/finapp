@@ -27,8 +27,11 @@ public class RateLimitingFilter extends OncePerRequestFilter {
     // Auth endpoints: 20 requests / 10 minutes per IP (brute-force protection)
     private final Map<String, Bucket> authBuckets = new ConcurrentHashMap<>();
 
-    // General API endpoints: 200 requests / minute per IP
-    private final Map<String, Bucket> apiBuckets = new ConcurrentHashMap<>();
+    // Read API endpoints: 200 requests / minute per IP
+    private final Map<String, Bucket> readBuckets = new ConcurrentHashMap<>();
+
+    // Mutating API endpoints: 60 requests / minute per IP
+    private final Map<String, Bucket> writeBuckets = new ConcurrentHashMap<>();
 
     @Override
     protected void doFilterInternal(
@@ -39,7 +42,7 @@ public class RateLimitingFilter extends OncePerRequestFilter {
         String path = request.getRequestURI();
 
         // Skip health checks — Railway polls this frequently
-        if (path.startsWith("/actuator/")) {
+        if (path.startsWith("/actuator/") || "OPTIONS".equalsIgnoreCase(request.getMethod())) {
             chain.doFilter(request, response);
             return;
         }
@@ -47,7 +50,9 @@ public class RateLimitingFilter extends OncePerRequestFilter {
         String ip = resolveClientIp(request);
         Bucket bucket = isAuthEndpoint(path)
                 ? authBuckets.computeIfAbsent(ip, k -> newAuthBucket())
-                : apiBuckets.computeIfAbsent(ip, k -> newApiBucket());
+                : isMutatingRequest(request)
+                ? writeBuckets.computeIfAbsent(ip, k -> newWriteBucket())
+                : readBuckets.computeIfAbsent(ip, k -> newReadBucket());
 
         if (bucket.tryConsume(1)) {
             chain.doFilter(request, response);
@@ -59,6 +64,14 @@ public class RateLimitingFilter extends OncePerRequestFilter {
 
     private boolean isAuthEndpoint(String path) {
         return path.contains("/auth/");
+    }
+
+    private boolean isMutatingRequest(HttpServletRequest request) {
+        String method = request.getMethod();
+        return method.equals("POST")
+                || method.equals("PUT")
+                || method.equals("PATCH")
+                || method.equals("DELETE");
     }
 
     private String resolveClientIp(HttpServletRequest request) {
@@ -76,9 +89,15 @@ public class RateLimitingFilter extends OncePerRequestFilter {
         return Bucket.builder().addLimit(limit).build();
     }
 
-    private Bucket newApiBucket() {
+    private Bucket newReadBucket() {
         // 200 tokens refilled all-at-once every minute
         Bandwidth limit = Bandwidth.classic(200, Refill.intervally(200, Duration.ofMinutes(1)));
+        return Bucket.builder().addLimit(limit).build();
+    }
+
+    private Bucket newWriteBucket() {
+        // 60 tokens refilled all-at-once every minute
+        Bandwidth limit = Bandwidth.classic(60, Refill.intervally(60, Duration.ofMinutes(1)));
         return Bucket.builder().addLimit(limit).build();
     }
 

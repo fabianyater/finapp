@@ -10,7 +10,8 @@ public enum SharedErrorCode implements DomainErrorCode {
     ICON_NAME_REQUIRED(ErrorCategory.VALIDATION),
     ICON_NAME_TOO_LONG(ErrorCategory.VALIDATION),
     AMOUNT_REQUIRED(ErrorCategory.VALIDATION),
-    CURRENCY_MISMATCH(ErrorCategory.VALIDATION);
+    CURRENCY_MISMATCH(ErrorCategory.VALIDATION),
+    DEMO_ACCOUNT_RESTRICTED(ErrorCategory.FORBIDDEN);
 
 
     private final ErrorCategory category;

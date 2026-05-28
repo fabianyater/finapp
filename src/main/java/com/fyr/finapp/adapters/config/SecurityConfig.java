@@ -32,16 +32,19 @@ public class SecurityConfig {
     public SecurityFilterChain securityFilterChain(
             HttpSecurity http,
             JwtProvider jwtProvider,
-            UserDetailsService userDetailsService
+            UserDetailsService userDetailsService,
+            DemoAccountGuard demoAccountGuard
     ) throws Exception {
         JwtAuthenticationFilter jwtFilter = new JwtAuthenticationFilter(jwtProvider, userDetailsService);
+        DemoAccountProtectionFilter demoAccountProtectionFilter = new DemoAccountProtectionFilter(demoAccountGuard);
         http
                 .csrf(AbstractHttpConfigurer::disable)
                 .sessionManagement(sm -> sm.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .cors(Customizer.withDefaults())
                 .authorizeHttpRequests(auth -> auth.anyRequest().permitAll()
                 )
-                .addFilterBefore(jwtFilter, UsernamePasswordAuthenticationFilter.class);
+                .addFilterBefore(jwtFilter, UsernamePasswordAuthenticationFilter.class)
+                .addFilterAfter(demoAccountProtectionFilter, JwtAuthenticationFilter.class);
 
         return http.build();
 
