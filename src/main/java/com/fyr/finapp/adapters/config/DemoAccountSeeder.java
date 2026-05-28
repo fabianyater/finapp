@@ -106,7 +106,7 @@ public class DemoAccountSeeder implements ApplicationRunner {
     private void upsertAccount(UUID id, String name, String type, long balance, String icon, String color, boolean isDefault) {
         jdbcTemplate.update("""
                 INSERT INTO accounts (id, user_id, name, type, initial_balance, current_balance, currency, icon, color, is_default, is_archived, exclude_from_total, version)
-                VALUES (?, ?, ?, ?, ?, ?, 'COP', ?, ?, ?, false, false, false, 0)
+                VALUES (?, ?, ?, ?, ?, ?, 'COP', ?, ?, ?, false, false, 0)
                 ON CONFLICT (id) DO UPDATE
                 SET name = EXCLUDED.name,
                     current_balance = EXCLUDED.current_balance,
