@@ -14,4 +14,6 @@ public class DemoAccountProperties {
     private String email = "demo@finapp.com";
     private boolean seedEnabled = false;
     private String password;
+    private boolean resetEnabled = true;
+    private long resetIntervalMs = 3_600_000;
 }

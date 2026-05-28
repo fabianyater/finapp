@@ -16,6 +16,8 @@ demo-account:
   email: ${DEMO_ACCOUNT_EMAIL:demo@finapp.com}
   seed-enabled: ${DEMO_ACCOUNT_SEED_ENABLED:false}
   password: ${DEMO_ACCOUNT_PASSWORD:}
+  reset-enabled: ${DEMO_ACCOUNT_RESET_ENABLED:true}
+  reset-interval-ms: ${DEMO_ACCOUNT_RESET_INTERVAL_MS:3600000}
 
 jwt:
   secret: ${JWT_SECRET}

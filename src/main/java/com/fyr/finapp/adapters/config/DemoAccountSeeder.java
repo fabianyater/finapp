@@ -46,6 +46,19 @@ public class DemoAccountSeeder implements ApplicationRunner {
     @Override
     @Transactional
     public void run(ApplicationArguments args) {
+        seed(false);
+    }
+
+    @Transactional
+    public void reset() {
+        seed(true);
+    }
+
+    public boolean canSeed() {
+        return properties.getPassword() != null && !properties.getPassword().isBlank();
+    }
+
+    private void seed(boolean resetData) {
         boolean hasDemoPassword = properties.getPassword() != null && !properties.getPassword().isBlank();
         if (!properties.isSeedEnabled() && !hasDemoPassword) {
             return;
@@ -55,6 +68,9 @@ public class DemoAccountSeeder implements ApplicationRunner {
         }
 
         seedUser();
+        if (resetData) {
+            deleteDemoData();
+        }
         seedPreferences();
         seedAccounts();
         seedCategories();
@@ -65,7 +81,43 @@ public class DemoAccountSeeder implements ApplicationRunner {
         seedDebt();
         seedNotification();
 
-        log.info("Demo account seeded for email={}", properties.getEmail());
+        log.info("Demo account {} for email={}", resetData ? "reset" : "seeded", properties.getEmail());
+    }
+
+    private void deleteDemoData() {
+        jdbcTemplate.update("DELETE FROM notifications WHERE user_id = ?", demoUserId);
+        jdbcTemplate.update("DELETE FROM account_invitations WHERE inviter_id = ? OR invitee_id = ?", demoUserId, demoUserId);
+        jdbcTemplate.update("""
+                DELETE FROM subscription_payments
+                WHERE subscription_id IN (SELECT id FROM subscriptions WHERE user_id = ?)
+                """, demoUserId);
+        jdbcTemplate.update("DELETE FROM subscriptions WHERE user_id = ?", demoUserId);
+        jdbcTemplate.update("""
+                DELETE FROM debt_payments
+                WHERE debt_id IN (SELECT id FROM debts WHERE user_id = ?)
+                """, demoUserId);
+        jdbcTemplate.update("DELETE FROM debts WHERE user_id = ?", demoUserId);
+        jdbcTemplate.update("DELETE FROM budgets WHERE user_id = ?", demoUserId);
+        jdbcTemplate.update("DELETE FROM recurring_transactions WHERE user_id = ?", demoUserId);
+        jdbcTemplate.update("""
+                DELETE FROM transaction_tags
+                WHERE transaction_id IN (SELECT id FROM transactions WHERE user_id = ?)
+                """, demoUserId);
+        jdbcTemplate.update("DELETE FROM transactions WHERE user_id = ?", demoUserId);
+        jdbcTemplate.update("DELETE FROM account_members WHERE user_id = ? OR account_id IN (SELECT id FROM accounts WHERE user_id = ?)", demoUserId, demoUserId);
+        jdbcTemplate.update("DELETE FROM accounts WHERE user_id = ?", demoUserId);
+        jdbcTemplate.update("DELETE FROM categories WHERE user_id = ?", demoUserId);
+        jdbcTemplate.update("""
+                UPDATE user_preferences
+                SET locale = 'es-CO',
+                    currency = 'COP',
+                    timezone = 'America/Bogota',
+                    theme = 'system',
+                    first_day_of_week = 1,
+                    date_format = 'yyyy-MM-dd',
+                    updated_at = now()
+                WHERE user_id = ?
+                """, demoUserId);
     }
 
     private void seedUser() {
