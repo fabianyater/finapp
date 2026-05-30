@@ -10,11 +10,9 @@ import com.fyr.finapp.domain.model.user.exception.UserErrorCode;
 import com.fyr.finapp.domain.model.user.vo.*;
 import com.fyr.finapp.domain.spi.account.IAccountRepository;
 import com.fyr.finapp.domain.spi.auth.IEncryptionRepository;
-import com.fyr.finapp.domain.spi.event.IEventPublisher;
 import com.fyr.finapp.domain.spi.user.IUserPreferenceRepository;
 import com.fyr.finapp.domain.spi.user.IUserRepository;
 
-import java.util.Map;
 
 public class UserService implements CreateUserUseCase {
     public static final String AT_SYMBOL = "@";
@@ -22,25 +20,15 @@ public class UserService implements CreateUserUseCase {
     private final IUserPreferenceRepository userPreferenceRepository;
     private final IAccountRepository accountRepository;
     private final IEncryptionRepository encryptionRepository;
-    private final IEventPublisher eventPublisher;
 
     public UserService(IUserRepository userRepository,
                        IUserPreferenceRepository userPreferenceRepository,
                        IAccountRepository accountRepository,
                        IEncryptionRepository encryptionRepository) {
-        this(userRepository, userPreferenceRepository, accountRepository, encryptionRepository, IEventPublisher.noop());
-    }
-
-    public UserService(IUserRepository userRepository,
-                       IUserPreferenceRepository userPreferenceRepository,
-                       IAccountRepository accountRepository,
-                       IEncryptionRepository encryptionRepository,
-                       IEventPublisher eventPublisher) {
         this.userRepository = userRepository;
         this.userPreferenceRepository = userPreferenceRepository;
         this.accountRepository = accountRepository;
         this.encryptionRepository = encryptionRepository;
-        this.eventPublisher = eventPublisher;
     }
 
 
@@ -73,13 +61,6 @@ public class UserService implements CreateUserUseCase {
         userPreferenceRepository.save(userPreference);
 
         setupNewUser(userId);
-
-        eventPublisher.publish(
-                "UserRegistered",
-                "User",
-                userId.value().toString(),
-                Map.of("userId", userId.value().toString(), "email", email.value())
-        );
 
         return new UserResult(
                 userId.value().toString(),

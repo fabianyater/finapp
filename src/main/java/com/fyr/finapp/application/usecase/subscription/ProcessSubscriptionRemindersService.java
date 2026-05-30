@@ -10,13 +10,20 @@ import java.util.Map;
 
 public class ProcessSubscriptionRemindersService {
     private final ISubscriptionRepository subscriptionRepository;
-    private final INotificationRepository notificationRepository;
     private final IEventPublisher eventPublisher;
 
     public ProcessSubscriptionRemindersService(
             ISubscriptionRepository subscriptionRepository,
             INotificationRepository notificationRepository) {
-        this(subscriptionRepository, notificationRepository, IEventPublisher.noop());
+        this(subscriptionRepository, notificationRepository,
+                (eventType, aggregateType, aggregateId, payload) ->
+                        notificationRepository.save(new INotificationRepository.SaveCommand(
+                                java.util.UUID.fromString(payload.get("userId").toString()),
+                                payload.get("notificationType").toString(),
+                                payload.get("title").toString(),
+                                payload.get("body").toString(),
+                                payload
+                        )));
     }
 
     public ProcessSubscriptionRemindersService(
@@ -24,7 +31,6 @@ public class ProcessSubscriptionRemindersService {
             INotificationRepository notificationRepository,
             IEventPublisher eventPublisher) {
         this.subscriptionRepository = subscriptionRepository;
-        this.notificationRepository = notificationRepository;
         this.eventPublisher = eventPublisher;
     }
 
@@ -43,19 +49,12 @@ public class ProcessSubscriptionRemindersService {
                             "subscriptionId", subscription.getId().value().toString(),
                             "userId", subscription.getUserId().value().toString(),
                             "name", subscription.getName(),
-                            "dueDate", subscription.getNextDueDate().toString()
+                            "dueDate", subscription.getNextDueDate().toString(),
+                            "notificationType", "SUBSCRIPTION_REMINDER",
+                            "title", "Subscription due soon",
+                            "body", subscription.getName() + " is due on " + subscription.getNextDueDate()
                     )
             );
-            notificationRepository.save(new INotificationRepository.SaveCommand(
-                    subscription.getUserId().value(),
-                    "SUBSCRIPTION_REMINDER",
-                    "Subscription due soon",
-                    subscription.getName() + " is due on " + subscription.getNextDueDate(),
-                    Map.of(
-                            "subscriptionId", subscription.getId().value().toString(),
-                            "dueDate", subscription.getNextDueDate().toString()
-                    )
-            ));
             subscription.markReminderSent();
             subscriptionRepository.save(subscription);
         }

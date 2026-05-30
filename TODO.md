@@ -103,7 +103,7 @@ Este backlog esta priorizado para que FinApp sirva como evidencia tecnica para u
 - [x] Crear puerto de salida `IOutboxRepository`.
 - [x] Crear adapter JPA para outbox.
 - [x] Publicar eventos dentro de la misma transaccion del caso de uso.
-  - [x] `UserRegistered`
+  - [ ] `UserRegistered`
   - [x] `PasswordResetRequested`
   - [x] `EmailVerificationRequested`
   - [x] `BudgetExceeded`
@@ -112,6 +112,7 @@ Este backlog esta priorizado para que FinApp sirva como evidencia tecnica para u
   - [ ] `DebtPaymentRecorded`
 - [x] Crear scheduler/worker que lea eventos pendientes.
 - [ ] Implementar reintentos, backoff basico e idempotencia.
+- [ ] Cifrar o proteger campos sensibles en payloads del outbox, especialmente tokens de email/password reset.
 - [ ] Agregar pruebas de integracion con PostgreSQL para confirmar consistencia transaccional.
 
 ## Prioridad 6 - RabbitMQ y arquitectura orientada a eventos
@@ -120,13 +121,14 @@ Este backlog esta priorizado para que FinApp sirva como evidencia tecnica para u
 - [x] Crear configuracion RabbitMQ.
   - [x] Exchange `finapp.events`.
   - [x] Routing keys por tipo de evento.
-  - [x] Queues para email, notificaciones y resumenes.
+  - [x] Queues para email y notificaciones.
+  - [ ] Queue para resumenes mensuales.
   - [ ] Dead-letter queue.
 - [x] Publicar eventos desde outbox hacia RabbitMQ.
-- [x] Crear consumers base.
+- [x] Crear consumers funcionales.
   - [x] `EmailConsumer`
   - [x] `NotificationConsumer`
-  - [x] `MonthlySummaryConsumer`
+  - [ ] `MonthlySummaryConsumer`
 - [ ] Garantizar idempotencia en consumers.
 - [ ] Agregar Testcontainers con RabbitMQ.
 - [x] Documentar el flujo outbox + RabbitMQ en `docs/backend-architecture.md`.

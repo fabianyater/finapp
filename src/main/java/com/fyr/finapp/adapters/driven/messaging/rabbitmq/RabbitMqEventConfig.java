@@ -36,11 +36,6 @@ public class RabbitMqEventConfig {
     }
 
     @Bean
-    public Queue monthlySummaryEventsQueue() {
-        return new Queue(RabbitMqEventNames.MONTHLY_SUMMARY_QUEUE, true);
-    }
-
-    @Bean
     public Binding emailEventsBinding(Queue emailEventsQueue, TopicExchange finappEventsExchange) {
         return BindingBuilder.bind(emailEventsQueue)
                 .to(finappEventsExchange)
@@ -52,13 +47,6 @@ public class RabbitMqEventConfig {
         return BindingBuilder.bind(notificationEventsQueue)
                 .to(finappEventsExchange)
                 .with(RabbitMqEventNames.NOTIFICATION_ROUTING_KEY);
-    }
-
-    @Bean
-    public Binding monthlySummaryEventsBinding(Queue monthlySummaryEventsQueue, TopicExchange finappEventsExchange) {
-        return BindingBuilder.bind(monthlySummaryEventsQueue)
-                .to(finappEventsExchange)
-                .with(RabbitMqEventNames.MONTHLY_SUMMARY_ROUTING_KEY);
     }
 
     @Bean

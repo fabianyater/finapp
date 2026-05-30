@@ -37,7 +37,9 @@ public class PasswordResetService implements RequestPasswordResetUseCase, ResetP
             IEncryptionRepository encryptionRepository,
             IPasswordResetTokenRepository tokenRepository,
             IPasswordResetDeliveryRepository deliveryRepository) {
-        this(userRepository, encryptionRepository, tokenRepository, deliveryRepository, IEventPublisher.noop());
+        this(userRepository, encryptionRepository, tokenRepository, deliveryRepository,
+                (eventType, aggregateType, aggregateId, payload) ->
+                        deliveryRepository.send(payload.get("email").toString(), payload.get("token").toString()));
     }
 
     public PasswordResetService(
@@ -65,7 +67,6 @@ public class PasswordResetService implements RequestPasswordResetUseCase, ResetP
         tokenRepository.invalidateActiveFor(user.get().getId());
         var expiresAt = OffsetDateTime.now().plusHours(TOKEN_TTL_HOURS);
         tokenRepository.save(user.get().getId(), hash(rawToken), expiresAt);
-        deliveryRepository.send(user.get().getEmail().value(), rawToken);
         eventPublisher.publish(
                 "PasswordResetRequested",
                 "User",
@@ -73,6 +74,7 @@ public class PasswordResetService implements RequestPasswordResetUseCase, ResetP
                 Map.of(
                         "userId", user.get().getId().value().toString(),
                         "email", user.get().getEmail().value(),
+                        "token", rawToken,
                         "expiresAt", expiresAt.toString()
                 )
         );

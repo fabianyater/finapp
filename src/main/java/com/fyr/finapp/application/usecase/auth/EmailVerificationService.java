@@ -33,7 +33,9 @@ public class EmailVerificationService implements RequestEmailVerificationUseCase
             IUserRepository userRepository,
             IEmailVerificationTokenRepository tokenRepository,
             IEmailVerificationDeliveryRepository deliveryRepository) {
-        this(userRepository, tokenRepository, deliveryRepository, IEventPublisher.noop());
+        this(userRepository, tokenRepository, deliveryRepository,
+                (eventType, aggregateType, aggregateId, payload) ->
+                        deliveryRepository.send(payload.get("email").toString(), payload.get("token").toString()));
     }
 
     public EmailVerificationService(
@@ -58,7 +60,6 @@ public class EmailVerificationService implements RequestEmailVerificationUseCase
         tokenRepository.invalidateActiveFor(user.get().getId());
         var expiresAt = OffsetDateTime.now().plusHours(TOKEN_TTL_HOURS);
         tokenRepository.save(user.get().getId(), hash(rawToken), expiresAt);
-        deliveryRepository.send(user.get().getEmail().value(), rawToken);
         eventPublisher.publish(
                 "EmailVerificationRequested",
                 "User",
@@ -66,6 +67,7 @@ public class EmailVerificationService implements RequestEmailVerificationUseCase
                 Map.of(
                         "userId", user.get().getId().value().toString(),
                         "email", user.get().getEmail().value(),
+                        "token", rawToken,
                         "expiresAt", expiresAt.toString()
                 )
         );
