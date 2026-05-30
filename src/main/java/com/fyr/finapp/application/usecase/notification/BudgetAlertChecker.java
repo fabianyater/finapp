@@ -15,19 +15,25 @@ public class BudgetAlertChecker {
     private static final Logger log = LoggerFactory.getLogger(BudgetAlertChecker.class);
 
     private final BudgetJpaRepository budgetJpaRepository;
-    private final INotificationRepository notificationRepository;
     private final IEventPublisher eventPublisher;
 
     public BudgetAlertChecker(BudgetJpaRepository budgetJpaRepository,
-                               INotificationRepository notificationRepository) {
-        this(budgetJpaRepository, notificationRepository, IEventPublisher.noop());
+                              INotificationRepository notificationRepository) {
+        this(budgetJpaRepository, notificationRepository,
+                (eventType, aggregateType, aggregateId, payload) ->
+                        notificationRepository.save(new INotificationRepository.SaveCommand(
+                                java.util.UUID.fromString(payload.get("userId").toString()),
+                                payload.get("notificationType").toString(),
+                                payload.get("title").toString(),
+                                payload.get("body").toString(),
+                                payload
+                        )));
     }
 
     public BudgetAlertChecker(BudgetJpaRepository budgetJpaRepository,
-                               INotificationRepository notificationRepository,
-                               IEventPublisher eventPublisher) {
+                              INotificationRepository notificationRepository,
+                              IEventPublisher eventPublisher) {
         this.budgetJpaRepository = budgetJpaRepository;
-        this.notificationRepository = notificationRepository;
         this.eventPublisher = eventPublisher;
     }
 
@@ -53,30 +59,35 @@ public class BudgetAlertChecker {
             double pct = (double) spent / limit * 100;
 
             if (pct >= 100) {
-                publishBudgetEvent(userId, categoryId, categoryName, spent, limit, pct);
-                notificationRepository.save(new INotificationRepository.SaveCommand(
-                        userId, "BUDGET_ALERT",
-                        "¡Presupuesto superado!",
-                        categoryName + ": has gastado " + (int) pct + "% del límite mensual",
-                        Map.of("categoryId", categoryId.toString(), "spent", spent,
-                               "limit", limit, "percentage", (int) pct)
-                ));
+                publishBudgetEvent(
+                        userId,
+                        categoryId,
+                        categoryName,
+                        spent,
+                        limit,
+                        pct,
+                        "Presupuesto superado",
+                        categoryName + ": has gastado " + (int) pct + "% del limite mensual"
+                );
             } else if (pct >= 80) {
-                publishBudgetEvent(userId, categoryId, categoryName, spent, limit, pct);
-                notificationRepository.save(new INotificationRepository.SaveCommand(
-                        userId, "BUDGET_ALERT",
+                publishBudgetEvent(
+                        userId,
+                        categoryId,
+                        categoryName,
+                        spent,
+                        limit,
+                        pct,
                         "Alerta de presupuesto",
-                        categoryName + " al " + (int) pct + "% del límite mensual",
-                        Map.of("categoryId", categoryId.toString(), "spent", spent,
-                               "limit", limit, "percentage", (int) pct)
-                ));
+                        categoryName + " al " + (int) pct + "% del limite mensual"
+                );
             }
         } catch (Exception e) {
             log.warn("Failed to check budget alert for userId={} categoryId={}", userId, categoryId, e);
         }
     }
 
-    private void publishBudgetEvent(UUID userId, UUID categoryId, String categoryName, long spent, long limit, double pct) {
+    private void publishBudgetEvent(UUID userId, UUID categoryId, String categoryName, long spent, long limit,
+                                    double pct, String title, String body) {
         eventPublisher.publish(
                 "BudgetExceeded",
                 "Budget",
@@ -85,6 +96,9 @@ public class BudgetAlertChecker {
                         "userId", userId.toString(),
                         "categoryId", categoryId.toString(),
                         "categoryName", categoryName,
+                        "notificationType", "BUDGET_ALERT",
+                        "title", title,
+                        "body", body,
                         "spent", spent,
                         "limit", limit,
                         "percentage", (int) pct

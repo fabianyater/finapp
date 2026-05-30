@@ -13,20 +13,15 @@ import com.fyr.finapp.domain.spi.event.IEventPublisher;
 import com.fyr.finapp.domain.spi.notification.INotificationRepository;
 import com.fyr.finapp.domain.spi.user.IUserRepository;
 import jakarta.transaction.Transactional;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 
 import java.util.Map;
 
 public class InviteMemberService implements InviteMemberUseCase {
-    private static final Logger log = LoggerFactory.getLogger(InviteMemberService.class);
-
     private final IAuthenticationRepository authenticationRepository;
     private final IAccountRepository accountRepository;
     private final IUserRepository userRepository;
     private final AccountValidator accountValidator;
     private final IAccountInvitationRepository invitationRepository;
-    private final INotificationRepository notificationRepository;
     private final IEventPublisher eventPublisher;
 
     public InviteMemberService(
@@ -37,7 +32,15 @@ public class InviteMemberService implements InviteMemberUseCase {
             IAccountInvitationRepository invitationRepository,
             INotificationRepository notificationRepository) {
         this(authenticationRepository, accountRepository, userRepository, accountValidator,
-                invitationRepository, notificationRepository, IEventPublisher.noop());
+                invitationRepository, notificationRepository,
+                (eventType, aggregateType, aggregateId, payload) ->
+                        notificationRepository.save(new INotificationRepository.SaveCommand(
+                                java.util.UUID.fromString(payload.get("userId").toString()),
+                                payload.get("notificationType").toString(),
+                                payload.get("title").toString(),
+                                payload.get("body").toString(),
+                                payload
+                        )));
     }
 
     public InviteMemberService(
@@ -53,7 +56,6 @@ public class InviteMemberService implements InviteMemberUseCase {
         this.userRepository = userRepository;
         this.accountValidator = accountValidator;
         this.invitationRepository = invitationRepository;
-        this.notificationRepository = notificationRepository;
         this.eventPublisher = eventPublisher;
     }
 
@@ -95,23 +97,12 @@ public class InviteMemberService implements InviteMemberUseCase {
                         "accountName", account.getName().value(),
                         "inviterId", inviterId.value().toString(),
                         "inviteeId", targetUser.getId().value().toString(),
-                        "inviteeEmail", targetUser.getEmail().value()
+                        "inviteeEmail", targetUser.getEmail().value(),
+                        "userId", targetUser.getId().value().toString(),
+                        "notificationType", "ACCOUNT_INVITE",
+                        "title", "Te han invitado a una cuenta",
+                        "body", "\"" + account.getName().value() + "\" - Toca para aceptar o rechazar"
                 )
         );
-
-        try {
-            notificationRepository.save(new INotificationRepository.SaveCommand(
-                    targetUser.getId().value(), "ACCOUNT_INVITE",
-                    "Te han invitado a una cuenta",
-                    "\"" + account.getName().value() + "\" · Toca para aceptar o rechazar",
-                    Map.of(
-                            "invitationId", invitationId.toString(),
-                            "accountId", accId.value().toString(),
-                            "accountName", account.getName().value()
-                    )
-            ));
-        } catch (Exception e) {
-            log.warn("Failed to save notification for member invite accountId={}", accountId, e);
-        }
     }
 }

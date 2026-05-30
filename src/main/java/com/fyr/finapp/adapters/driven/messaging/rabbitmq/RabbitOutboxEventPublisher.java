@@ -42,9 +42,8 @@ public class RabbitOutboxEventPublisher implements IMessageEventPublisher {
 
     private String routingKeyFor(String eventType) {
         return switch (eventType) {
-            case "PasswordResetRequested", "EmailVerificationRequested", "UserRegistered" -> "email." + eventType;
+            case "PasswordResetRequested", "EmailVerificationRequested" -> "email." + eventType;
             case "BudgetExceeded", "SubscriptionReminderDue", "AccountMemberInvited" -> "notification." + eventType;
-            case "MonthlySummaryRequested" -> "summary." + eventType;
             default -> "notification." + eventType;
         };
     }

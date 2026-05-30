@@ -292,9 +292,8 @@ public class AppConfig {
             IAccountRepository accountRepository,
             IEncryptionRepository encryptionRepository,
             EmailVerificationService emailVerificationService,
-            IEventPublisher eventPublisher,
             TransactionalExecutor tx) {
-        CreateUserUseCase core = new UserService(userRepositoryPort, preferenceRepositoryPort, accountRepository, encryptionRepository, eventPublisher);
+        CreateUserUseCase core = new UserService(userRepositoryPort, preferenceRepositoryPort, accountRepository, encryptionRepository);
 
         return command -> tx.required(() -> {
             var result = core.create(command);
