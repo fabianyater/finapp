@@ -9,6 +9,7 @@ import com.fyr.finapp.domain.model.user.vo.PlainPassword;
 import com.fyr.finapp.domain.spi.auth.IEncryptionRepository;
 import com.fyr.finapp.domain.spi.auth.IPasswordResetDeliveryRepository;
 import com.fyr.finapp.domain.spi.auth.IPasswordResetTokenRepository;
+import com.fyr.finapp.domain.spi.event.IEventPublisher;
 import com.fyr.finapp.domain.spi.user.IUserRepository;
 
 import java.nio.charset.StandardCharsets;
@@ -18,6 +19,7 @@ import java.security.SecureRandom;
 import java.time.OffsetDateTime;
 import java.util.Base64;
 import java.util.HexFormat;
+import java.util.Map;
 
 public class PasswordResetService implements RequestPasswordResetUseCase, ResetPasswordUseCase {
     private static final int TOKEN_BYTES = 32;
@@ -27,6 +29,7 @@ public class PasswordResetService implements RequestPasswordResetUseCase, ResetP
     private final IEncryptionRepository encryptionRepository;
     private final IPasswordResetTokenRepository tokenRepository;
     private final IPasswordResetDeliveryRepository deliveryRepository;
+    private final IEventPublisher eventPublisher;
     private final SecureRandom secureRandom = new SecureRandom();
 
     public PasswordResetService(
@@ -34,10 +37,20 @@ public class PasswordResetService implements RequestPasswordResetUseCase, ResetP
             IEncryptionRepository encryptionRepository,
             IPasswordResetTokenRepository tokenRepository,
             IPasswordResetDeliveryRepository deliveryRepository) {
+        this(userRepository, encryptionRepository, tokenRepository, deliveryRepository, IEventPublisher.noop());
+    }
+
+    public PasswordResetService(
+            IUserRepository userRepository,
+            IEncryptionRepository encryptionRepository,
+            IPasswordResetTokenRepository tokenRepository,
+            IPasswordResetDeliveryRepository deliveryRepository,
+            IEventPublisher eventPublisher) {
         this.userRepository = userRepository;
         this.encryptionRepository = encryptionRepository;
         this.tokenRepository = tokenRepository;
         this.deliveryRepository = deliveryRepository;
+        this.eventPublisher = eventPublisher;
     }
 
     @Override
@@ -50,8 +63,19 @@ public class PasswordResetService implements RequestPasswordResetUseCase, ResetP
 
         var rawToken = newToken();
         tokenRepository.invalidateActiveFor(user.get().getId());
-        tokenRepository.save(user.get().getId(), hash(rawToken), OffsetDateTime.now().plusHours(TOKEN_TTL_HOURS));
+        var expiresAt = OffsetDateTime.now().plusHours(TOKEN_TTL_HOURS);
+        tokenRepository.save(user.get().getId(), hash(rawToken), expiresAt);
         deliveryRepository.send(user.get().getEmail().value(), rawToken);
+        eventPublisher.publish(
+                "PasswordResetRequested",
+                "User",
+                user.get().getId().value().toString(),
+                Map.of(
+                        "userId", user.get().getId().value().toString(),
+                        "email", user.get().getEmail().value(),
+                        "expiresAt", expiresAt.toString()
+                )
+        );
     }
 
     @Override

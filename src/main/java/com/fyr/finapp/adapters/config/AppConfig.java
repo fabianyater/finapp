@@ -56,6 +56,8 @@ import com.fyr.finapp.domain.spi.auth.IEncryptionRepository;
 import com.fyr.finapp.domain.spi.auth.IPasswordResetDeliveryRepository;
 import com.fyr.finapp.domain.spi.auth.IPasswordResetTokenRepository;
 import com.fyr.finapp.domain.spi.category.ICategoryRepository;
+import com.fyr.finapp.domain.spi.event.IEventPublisher;
+import com.fyr.finapp.domain.spi.event.IOutboxEventRepository;
 import com.fyr.finapp.adapters.driven.persistence.jpa.adapter.BudgetAdapter;
 import com.fyr.finapp.application.usecase.budget.*;
 import com.fyr.finapp.domain.api.budget.*;
@@ -101,6 +103,16 @@ public class AppConfig {
     @Bean
     public IEncryptionRepository encryptionRepository(PasswordEncoder passwordEncoder) {
         return new EncryptionAdapter(passwordEncoder);
+    }
+
+    @Bean
+    public IOutboxEventRepository outboxEventRepository(OutboxEventJpaRepository repository) {
+        return new OutboxEventAdapter(repository, new com.fasterxml.jackson.databind.ObjectMapper());
+    }
+
+    @Bean
+    public IEventPublisher eventPublisher(IOutboxEventRepository outboxEventRepository) {
+        return new OutboxEventPublisher(outboxEventRepository);
     }
 
     @Bean
@@ -210,23 +222,27 @@ public class AppConfig {
             IUserRepository userRepository,
             IEncryptionRepository encryptionRepository,
             IPasswordResetTokenRepository passwordResetTokenRepository,
-            IPasswordResetDeliveryRepository passwordResetDeliveryRepository) {
+            IPasswordResetDeliveryRepository passwordResetDeliveryRepository,
+            IEventPublisher eventPublisher) {
         return new PasswordResetService(
                 userRepository,
                 encryptionRepository,
                 passwordResetTokenRepository,
-                passwordResetDeliveryRepository);
+                passwordResetDeliveryRepository,
+                eventPublisher);
     }
 
     @Bean
     public EmailVerificationService emailVerificationService(
             IUserRepository userRepository,
             IEmailVerificationTokenRepository emailVerificationTokenRepository,
-            IEmailVerificationDeliveryRepository emailVerificationDeliveryRepository) {
+            IEmailVerificationDeliveryRepository emailVerificationDeliveryRepository,
+            IEventPublisher eventPublisher) {
         return new EmailVerificationService(
                 userRepository,
                 emailVerificationTokenRepository,
-                emailVerificationDeliveryRepository);
+                emailVerificationDeliveryRepository,
+                eventPublisher);
     }
 
     @Bean
@@ -276,8 +292,9 @@ public class AppConfig {
             IAccountRepository accountRepository,
             IEncryptionRepository encryptionRepository,
             EmailVerificationService emailVerificationService,
+            IEventPublisher eventPublisher,
             TransactionalExecutor tx) {
-        CreateUserUseCase core = new UserService(userRepositoryPort, preferenceRepositoryPort, accountRepository, encryptionRepository);
+        CreateUserUseCase core = new UserService(userRepositoryPort, preferenceRepositoryPort, accountRepository, encryptionRepository, eventPublisher);
 
         return command -> tx.required(() -> {
             var result = core.create(command);
@@ -402,7 +419,8 @@ public class AppConfig {
             IAccountRepository accountRepository,
             ICategoryRepository categoryRepository,
             AccountValidator accountValidator,
-            BudgetAlertChecker budgetAlertChecker
+            BudgetAlertChecker budgetAlertChecker,
+            IEventPublisher eventPublisher
     ) {
         return new CreateTransactionService(
                 authenticationRepository,
@@ -410,7 +428,8 @@ public class AppConfig {
                 accountRepository,
                 categoryRepository,
                 accountValidator,
-                budgetAlertChecker
+                budgetAlertChecker,
+                eventPublisher
         );
     }
 
@@ -671,8 +690,9 @@ public class AppConfig {
     @Bean
     public ProcessSubscriptionRemindersService processSubscriptionRemindersService(
             ISubscriptionRepository subscriptionRepository,
-            INotificationRepository notificationRepository) {
-        return new ProcessSubscriptionRemindersService(subscriptionRepository, notificationRepository);
+            INotificationRepository notificationRepository,
+            IEventPublisher eventPublisher) {
+        return new ProcessSubscriptionRemindersService(subscriptionRepository, notificationRepository, eventPublisher);
     }
 
     @Bean
@@ -699,9 +719,10 @@ public class AppConfig {
             IUserRepository userRepository,
             AccountValidator accountValidator,
             IAccountInvitationRepository accountInvitationRepository,
-            INotificationRepository notificationRepository) {
+            INotificationRepository notificationRepository,
+            IEventPublisher eventPublisher) {
         return new InviteMemberService(authenticationRepository, accountRepository, userRepository,
-                accountValidator, accountInvitationRepository, notificationRepository);
+                accountValidator, accountInvitationRepository, notificationRepository, eventPublisher);
     }
 
     @Bean
@@ -794,8 +815,9 @@ public class AppConfig {
     @Bean
     public BudgetAlertChecker budgetAlertChecker(
             BudgetJpaRepository budgetJpaRepository,
-            INotificationRepository notificationRepository) {
-        return new BudgetAlertChecker(budgetJpaRepository, notificationRepository);
+            INotificationRepository notificationRepository,
+            IEventPublisher eventPublisher) {
+        return new BudgetAlertChecker(budgetJpaRepository, notificationRepository, eventPublisher);
     }
 
     // ── Budgets ──────────────────────────────────────────────────────────────

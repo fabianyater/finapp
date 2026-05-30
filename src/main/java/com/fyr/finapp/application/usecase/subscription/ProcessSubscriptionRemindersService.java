@@ -1,5 +1,6 @@
 package com.fyr.finapp.application.usecase.subscription;
 
+import com.fyr.finapp.domain.spi.event.IEventPublisher;
 import com.fyr.finapp.domain.spi.notification.INotificationRepository;
 import com.fyr.finapp.domain.spi.subscription.ISubscriptionRepository;
 import jakarta.transaction.Transactional;
@@ -10,12 +11,21 @@ import java.util.Map;
 public class ProcessSubscriptionRemindersService {
     private final ISubscriptionRepository subscriptionRepository;
     private final INotificationRepository notificationRepository;
+    private final IEventPublisher eventPublisher;
 
     public ProcessSubscriptionRemindersService(
             ISubscriptionRepository subscriptionRepository,
             INotificationRepository notificationRepository) {
+        this(subscriptionRepository, notificationRepository, IEventPublisher.noop());
+    }
+
+    public ProcessSubscriptionRemindersService(
+            ISubscriptionRepository subscriptionRepository,
+            INotificationRepository notificationRepository,
+            IEventPublisher eventPublisher) {
         this.subscriptionRepository = subscriptionRepository;
         this.notificationRepository = notificationRepository;
+        this.eventPublisher = eventPublisher;
     }
 
     @Transactional
@@ -25,6 +35,17 @@ public class ProcessSubscriptionRemindersService {
             if (!subscription.shouldRemindOn(today)) {
                 continue;
             }
+            eventPublisher.publish(
+                    "SubscriptionReminderDue",
+                    "Subscription",
+                    subscription.getId().value().toString(),
+                    Map.of(
+                            "subscriptionId", subscription.getId().value().toString(),
+                            "userId", subscription.getUserId().value().toString(),
+                            "name", subscription.getName(),
+                            "dueDate", subscription.getNextDueDate().toString()
+                    )
+            );
             notificationRepository.save(new INotificationRepository.SaveCommand(
                     subscription.getUserId().value(),
                     "SUBSCRIPTION_REMINDER",
