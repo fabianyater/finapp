@@ -1,9 +1,11 @@
 package com.fyr.finapp.application.usecase.recurring;
 
 import org.springframework.scheduling.annotation.Scheduled;
+import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
 
 @Component
+@Profile("worker")
 public class RecurringTransactionScheduler {
     private final ProcessRecurringTransactionsService processService;
 

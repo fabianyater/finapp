@@ -19,6 +19,7 @@ import com.fyr.finapp.domain.spi.account.IAccountRepository;
 import com.fyr.finapp.application.usecase.notification.BudgetAlertChecker;
 import com.fyr.finapp.domain.spi.auth.IAuthenticationRepository;
 import com.fyr.finapp.domain.spi.category.ICategoryRepository;
+import com.fyr.finapp.domain.spi.event.IEventPublisher;
 import com.fyr.finapp.domain.spi.transaction.ITransactionRepository;
 import jakarta.transaction.Transactional;
 import lombok.NonNull;
@@ -26,6 +27,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.time.Instant;
+import java.util.Map;
 
 public class CreateTransactionService implements CreateTransactionUseCase {
     private static final Logger log = LoggerFactory.getLogger(CreateTransactionService.class);
@@ -36,6 +38,7 @@ public class CreateTransactionService implements CreateTransactionUseCase {
     private final ICategoryRepository categoryRepository;
     private final AccountValidator accountValidator;
     private final BudgetAlertChecker budgetAlertChecker;
+    private final IEventPublisher eventPublisher;
 
     public CreateTransactionService(IAuthenticationRepository authenticationRepository,
                                     ITransactionRepository transactionRepository,
@@ -43,12 +46,24 @@ public class CreateTransactionService implements CreateTransactionUseCase {
                                     ICategoryRepository categoryRepository,
                                     AccountValidator accountValidator,
                                     BudgetAlertChecker budgetAlertChecker) {
+        this(authenticationRepository, transactionRepository, accountRepository, categoryRepository,
+                accountValidator, budgetAlertChecker, IEventPublisher.noop());
+    }
+
+    public CreateTransactionService(IAuthenticationRepository authenticationRepository,
+                                    ITransactionRepository transactionRepository,
+                                    IAccountRepository accountRepository,
+                                    ICategoryRepository categoryRepository,
+                                    AccountValidator accountValidator,
+                                    BudgetAlertChecker budgetAlertChecker,
+                                    IEventPublisher eventPublisher) {
         this.authenticationRepository = authenticationRepository;
         this.transactionRepository = transactionRepository;
         this.accountRepository = accountRepository;
         this.categoryRepository = categoryRepository;
         this.accountValidator = accountValidator;
         this.budgetAlertChecker = budgetAlertChecker;
+        this.eventPublisher = eventPublisher;
     }
 
     @Override
@@ -106,6 +121,20 @@ public class CreateTransactionService implements CreateTransactionUseCase {
 
         log.info("Transaction created id={} type={} amount={} accountId={} userId={}",
                 transaction.getId().value(), type, command.amount(), accountId.value(), userId.value());
+
+        eventPublisher.publish(
+                "TransactionCreated",
+                "Transaction",
+                transaction.getId().value().toString(),
+                Map.of(
+                        "transactionId", transaction.getId().value().toString(),
+                        "userId", userId.value().toString(),
+                        "accountId", accountId.value().toString(),
+                        "categoryId", categoryId.value().toString(),
+                        "type", type.name(),
+                        "amount", command.amount()
+                )
+        );
 
         if (type == TransactionType.EXPENSE) {
             try {

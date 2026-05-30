@@ -1,0 +1,8 @@
+finapp:
+  runtime:
+    role: api
+  events:
+    outbox:
+      enabled: false
+    rabbitmq:
+      enabled: false

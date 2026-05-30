@@ -1,0 +1,19 @@
+finapp:
+  runtime:
+    role: worker
+  events:
+    outbox:
+      enabled: true
+      batch-size: ${OUTBOX_BATCH_SIZE:25}
+      fixed-delay-ms: ${OUTBOX_FIXED_DELAY_MS:5000}
+      max-attempts: ${OUTBOX_MAX_ATTEMPTS:5}
+    rabbitmq:
+      enabled: ${RABBITMQ_ENABLED:true}
+      exchange: ${RABBITMQ_EXCHANGE:finapp.events}
+
+spring:
+  rabbitmq:
+    host: ${RABBITMQ_HOST:localhost}
+    port: ${RABBITMQ_PORT:5672}
+    username: ${RABBITMQ_USERNAME:guest}
+    password: ${RABBITMQ_PASSWORD:guest}

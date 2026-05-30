@@ -7,6 +7,7 @@ import com.fyr.finapp.domain.model.user.exception.UserErrorCode;
 import com.fyr.finapp.domain.model.user.vo.Email;
 import com.fyr.finapp.domain.spi.auth.IEmailVerificationDeliveryRepository;
 import com.fyr.finapp.domain.spi.auth.IEmailVerificationTokenRepository;
+import com.fyr.finapp.domain.spi.event.IEventPublisher;
 import com.fyr.finapp.domain.spi.user.IUserRepository;
 
 import java.nio.charset.StandardCharsets;
@@ -16,6 +17,7 @@ import java.security.SecureRandom;
 import java.time.OffsetDateTime;
 import java.util.Base64;
 import java.util.HexFormat;
+import java.util.Map;
 
 public class EmailVerificationService implements RequestEmailVerificationUseCase, VerifyEmailUseCase {
     private static final int TOKEN_BYTES = 32;
@@ -24,15 +26,25 @@ public class EmailVerificationService implements RequestEmailVerificationUseCase
     private final IUserRepository userRepository;
     private final IEmailVerificationTokenRepository tokenRepository;
     private final IEmailVerificationDeliveryRepository deliveryRepository;
+    private final IEventPublisher eventPublisher;
     private final SecureRandom secureRandom = new SecureRandom();
 
     public EmailVerificationService(
             IUserRepository userRepository,
             IEmailVerificationTokenRepository tokenRepository,
             IEmailVerificationDeliveryRepository deliveryRepository) {
+        this(userRepository, tokenRepository, deliveryRepository, IEventPublisher.noop());
+    }
+
+    public EmailVerificationService(
+            IUserRepository userRepository,
+            IEmailVerificationTokenRepository tokenRepository,
+            IEmailVerificationDeliveryRepository deliveryRepository,
+            IEventPublisher eventPublisher) {
         this.userRepository = userRepository;
         this.tokenRepository = tokenRepository;
         this.deliveryRepository = deliveryRepository;
+        this.eventPublisher = eventPublisher;
     }
 
     @Override
@@ -44,8 +56,19 @@ public class EmailVerificationService implements RequestEmailVerificationUseCase
 
         var rawToken = newToken();
         tokenRepository.invalidateActiveFor(user.get().getId());
-        tokenRepository.save(user.get().getId(), hash(rawToken), OffsetDateTime.now().plusHours(TOKEN_TTL_HOURS));
+        var expiresAt = OffsetDateTime.now().plusHours(TOKEN_TTL_HOURS);
+        tokenRepository.save(user.get().getId(), hash(rawToken), expiresAt);
         deliveryRepository.send(user.get().getEmail().value(), rawToken);
+        eventPublisher.publish(
+                "EmailVerificationRequested",
+                "User",
+                user.get().getId().value().toString(),
+                Map.of(
+                        "userId", user.get().getId().value().toString(),
+                        "email", user.get().getEmail().value(),
+                        "expiresAt", expiresAt.toString()
+                )
+        );
     }
 
     @Override

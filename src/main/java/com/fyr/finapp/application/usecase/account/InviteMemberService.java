@@ -9,6 +9,7 @@ import com.fyr.finapp.domain.model.user.exception.UserErrorCode;
 import com.fyr.finapp.domain.spi.account.IAccountInvitationRepository;
 import com.fyr.finapp.domain.spi.account.IAccountRepository;
 import com.fyr.finapp.domain.spi.auth.IAuthenticationRepository;
+import com.fyr.finapp.domain.spi.event.IEventPublisher;
 import com.fyr.finapp.domain.spi.notification.INotificationRepository;
 import com.fyr.finapp.domain.spi.user.IUserRepository;
 import jakarta.transaction.Transactional;
@@ -26,6 +27,7 @@ public class InviteMemberService implements InviteMemberUseCase {
     private final AccountValidator accountValidator;
     private final IAccountInvitationRepository invitationRepository;
     private final INotificationRepository notificationRepository;
+    private final IEventPublisher eventPublisher;
 
     public InviteMemberService(
             IAuthenticationRepository authenticationRepository,
@@ -34,12 +36,25 @@ public class InviteMemberService implements InviteMemberUseCase {
             AccountValidator accountValidator,
             IAccountInvitationRepository invitationRepository,
             INotificationRepository notificationRepository) {
+        this(authenticationRepository, accountRepository, userRepository, accountValidator,
+                invitationRepository, notificationRepository, IEventPublisher.noop());
+    }
+
+    public InviteMemberService(
+            IAuthenticationRepository authenticationRepository,
+            IAccountRepository accountRepository,
+            IUserRepository userRepository,
+            AccountValidator accountValidator,
+            IAccountInvitationRepository invitationRepository,
+            INotificationRepository notificationRepository,
+            IEventPublisher eventPublisher) {
         this.authenticationRepository = authenticationRepository;
         this.accountRepository = accountRepository;
         this.userRepository = userRepository;
         this.accountValidator = accountValidator;
         this.invitationRepository = invitationRepository;
         this.notificationRepository = notificationRepository;
+        this.eventPublisher = eventPublisher;
     }
 
     @Override
@@ -69,6 +84,20 @@ public class InviteMemberService implements InviteMemberUseCase {
         }
 
         var invitationId = invitationRepository.save(accId.value(), inviterId.value(), targetUser.getId().value());
+
+        eventPublisher.publish(
+                "AccountMemberInvited",
+                "Account",
+                accId.value().toString(),
+                Map.of(
+                        "invitationId", invitationId.toString(),
+                        "accountId", accId.value().toString(),
+                        "accountName", account.getName().value(),
+                        "inviterId", inviterId.value().toString(),
+                        "inviteeId", targetUser.getId().value().toString(),
+                        "inviteeEmail", targetUser.getEmail().value()
+                )
+        );
 
         try {
             notificationRepository.save(new INotificationRepository.SaveCommand(
