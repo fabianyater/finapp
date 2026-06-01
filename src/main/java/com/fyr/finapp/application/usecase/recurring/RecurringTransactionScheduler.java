@@ -13,7 +13,7 @@ public class RecurringTransactionScheduler {
         this.processService = processService;
     }
 
-    @Scheduled(cron = "0 2 18 * * *", zone = "America/Bogota")
+    @Scheduled(cron = "0 10 18 * * *", zone = "America/Bogota")
     public void trigger() {
         processService.process();
     }
